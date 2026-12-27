@@ -54,7 +54,7 @@ export function buildTrackMesh(tr, th) {
       vertexShader: 'attribute vec3 q; varying vec3 v; varying float vd; void main(){ v=q; vec4 m=modelViewMatrix*vec4(position,1.); vd=-m.z; gl_Position=projectionMatrix*m; }',
       fragmentShader: `varying vec3 v; varying float vd; uniform float uT,uL; uniform vec3 c1,c2;
         void main(){ float e=abs(v.z); float side=smoothstep(.93,.965,e); float cen=(1.-smoothstep(.12,.3,abs(v.x)))*step(.5,fract(v.y/14.));
-          float ch=fract((v.y - abs(v.x)*.75 - uT*34.)/26.); float chev=smoothstep(.0,.05,ch)*(1.-smoothstep(.2,.26,ch))*(1.-smoothstep(.45,.62,e));
+          float ch=fract((v.y + abs(v.x)*.75 - uT*34.)/26.); float chev=smoothstep(.0,.05,ch)*(1.-smoothstep(.2,.26,ch))*(1.-smoothstep(.45,.62,e));
           float bars=step(.5,fract(v.y/6.))*smoothstep(.78,.80,e)*(1.-smoothstep(.90,.92,e));
           float st=1.-smoothstep(4.,4.4,abs(mod(v.y+4.,uL)-4.)); float chk=step(.5,fract(v.x/4.))==step(.5,fract(v.y/4.))?1.:0.;
           float a=.26+.62*side+.25*cen+.42*chev+.3*bars; vec3 c=mix(c1,c2,clamp(side+chev*.7+bars,0.,1.)); c=mix(c,vec3(chk),st); a=mix(a,.92,st);
