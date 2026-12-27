@@ -93,3 +93,4 @@ body.touch #feed{right:calc(var(--u)*16 + env(safe-area-inset-right));top:calc(v
 .tb.dash{right:calc(4vw + min(30vh,18vw) + env(safe-area-inset-right));bottom:calc(7vh + min(22vh,13vw));width:min(16vh,10vw);background:#fff1b8e0}.tb.swap{right:calc(5vw + min(30vh,18vw) + min(22vh,13vw) + env(safe-area-inset-right));bottom:5vh;width:min(15vh,9vw)}.tb.dash:disabled{opacity:.4}
 .pl{flex-wrap:wrap}
 .tb.dash{font-size:.78em;white-space:nowrap}
+.box .row>span>small{display:block;font-size:.72em;opacity:.7;font-weight:500}.box .note{font-size:.85em;opacity:.8;margin:.2em 0}

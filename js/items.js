@@ -110,7 +110,12 @@ export class Items {
     else for (let i = -1; i <= 1; i++) this.trap(r, r.s - 8 - Math.abs(i) * 3, i * 7, r.y); r.boost(1, 1.32);
   }
   u5(r) { // ミルキキシェー：夢の特急
-    const R = this.race; r.train = 5; r.inv = 0; const t = makeTrain(4); R.fx.run(t, 5, (k, dt) => { const s = r.s; t.position.copy(r.p); t.quaternion.copy(r.q); t.position.addScaledVector(r.f.u, -1); t.userData.cars.forEach((c, i) => { const w = R.track.pos(s - i * 10.5 - .01, r.x, r.y - 1, V()), w2 = R.track.pos(s - i * 10.5 + 2, r.x, r.y - 1, V()), f = R.track.at(s - i * 10.5, this.f3 ||= {}); c.position.copy(t.worldToLocal(w)); c.up.copy(f.u); const m = new THREE.Matrix4().lookAt(w2, w, f.u), q = new THREE.Quaternion().setFromRotationMatrix(m); c.quaternion.copy(t.quaternion).invert().multiply(q); }); const sc = Math.min(1, k * 12, (1 - k) * 12); t.scale.setScalar(Math.max(.01, sc)); if (Math.random() < dt * 50) R.fx.burst(t.position, { n: 2, color: [0xffe08a, 0xffb0dc, 0x9fe8ff], speed: 9, size: 2, life: .9, k: K.star, spread: 3 }); }, () => { r.inv = 1; r.boost(.6, 1.25); });
+    const R = this.race; r.train = 5; r.inv = 0; const t = makeTrain(4), tr = R.track, H = [], m = new THREE.Matrix4(), a = V(), b = V();
+    // 各車両は、先頭が通った跡（進んだ距離ごとの位置）をたどる
+    const at = (p, o) => { let i = 0; while (i < H.length - 1 && H[i + 1][0] > p) i++; const h = H[i], n = H[i + 1] || h, k = h[0] > n[0] ? clamp((h[0] - p) / (h[0] - n[0]), 0, 1) : 0; return tr.pos(p, lerp(h[1], n[1], k), lerp(h[2], n[2], k) - 1, o); };
+    R.fx.run(t, 5, (k, dt) => { if (H.length && r.prog < H[0][0] - 1) H.length = 0; H.unshift([r.prog, r.x, r.y]); while (H.length > 2 && H[H.length - 2][0] < r.prog - 60) H.pop(); const sc = Math.max(.01, Math.min(1, k * 12, (1 - k) * 12));
+      t.userData.cars.forEach((c, i) => { const p = r.prog - i * 10.5; at(p, c.position); at(p + 3.2, a); at(p - 3.2, b); c.quaternion.setFromRotationMatrix(m.lookAt(a, b, tr.at(p, this.f3 ||= {}).u)); c.scale.setScalar(sc); });
+      if (Math.random() < dt * 50) R.fx.burst(r.p, { n: 2, color: [0xffe08a, 0xffb0dc, 0x9fe8ff], speed: 9, size: 2, life: .9, k: K.star, spread: 3 }); }, () => { r.inv = 1; r.boost(.6, 1.25); });
   }
   u6(r, ahead) { // ルミフィア：光球おとし
     const R = this.race, A = ahead.sort((a, b) => a.prog - b.prog), tg = A.find(o => o.prog - r.prog > 25) || A[0] || R.racers.filter(o => o !== r).sort((a, b) => b.prog - a.prog)[0]; r.shield = Math.max(r.shield, 6); r.boost(1.2, 1.34); if (!tg) return;

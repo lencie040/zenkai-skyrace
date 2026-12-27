@@ -1,7 +1,8 @@
 // 光・煙・軌跡など
 import * as THREE from 'three';
 import { FXU } from './track.js';
-const MAXP = 1600, C = new THREE.Color(), TV = new THREE.Vector3();
+import { Q } from './quality.js';
+const MAXP = 2400, C = new THREE.Color(), TV = new THREE.Vector3();
 const PVS = 'attribute vec4 c; attribute vec2 q; varying vec4 vc; varying float vk; uniform float ph; void main(){ vc=c; vk=q.y; vec4 m=modelViewMatrix*vec4(position,1.); gl_PointSize=min(q.x*ph/max(.5,-m.z),260.); gl_Position=projectionMatrix*m; }';
 const PFS = `varying vec4 vc; varying float vk; void main(){ vec2 p=gl_PointCoord*2.-1.; float d=length(p),a;
   if(vk<.5) a=pow(max(0.,1.-d),1.6); else if(vk<1.5){ float an=atan(p.y,p.x); a=1.-smoothstep(.0,.12,d-(.45+.4*pow(abs(cos(an*2.)),6.))); } else if(vk<2.5) a=(1.-smoothstep(.55,.95,d))*.6; else { a=1.-smoothstep(.75,.85,max(abs(p.x)*1.9,abs(p.y))); }
@@ -25,7 +26,7 @@ export class Fx {
   constructor(scene) { this.scene = scene; this.add = new Pool(scene, true); this.nor = new Pool(scene, false); this.list = []; this.trails = []; this.ringG = new THREE.TorusGeometry(1, .06, 6, 48); this.ballG = new THREE.SphereGeometry(1, 24, 16); }
   // o: n,color,speed,size,life,k,grav,drag,add,vel,spread
   burst(p, o = {}) {
-    const n = o.n ?? 10, cs = Array.isArray(o.color) ? o.color : [o.color ?? 0xffffff], P = o.add === 0 ? this.nor : this.add, sp = o.speed ?? 8;
+    const n = Math.max(1, Math.round((o.n ?? 10) * [.5, 1, 1.15, 1.5][Q.gfx])), cs = Array.isArray(o.color) ? o.color : [o.color ?? 0xffffff], P = o.add === 0 ? this.nor : this.add, sp = o.speed ?? 8;
     for (let i = 0; i < n; i++) { let x, y, z, l; do { x = Math.random() * 2 - 1; y = Math.random() * 2 - 1; z = Math.random() * 2 - 1; l = x * x + y * y + z * z; } while (l > 1 || l < .01); const f = sp * (.4 + .6 * Math.random()) / Math.sqrt(l), sr = o.spread ?? 0; C.set(cs[Math.floor(Math.random() * cs.length)]); TV.set(p.x + x * sr, p.y + y * sr, p.z + z * sr); const v = o.vel; P.put(TV, x * f + (v?.x || 0), y * f + (v?.y || 0), z * f + (v?.z || 0), (o.size ?? 1) * (.6 + .6 * Math.random()), (o.life ?? .6) * (.7 + .5 * Math.random()), o.k ?? 0, o.grav ?? 0, o.drag ?? 1.5, 1); }
   }
   run(obj, dur, upd, end) { if (obj) this.scene.add(obj); const e = { obj, t: 0, dur, upd, end }; this.list.push(e); return e; }

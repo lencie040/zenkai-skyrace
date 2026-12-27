@@ -1,6 +1,7 @@
 // 全界オデッセイの3Dモデルを読み、飛行のポーズをつける
 import * as THREE from 'three';
 import { MeshoptDecoder } from '../lib/meshopt_decoder.module.js';
+import { Q, HI } from './quality.js';
 
 export const TOON = { uTime: { value: 0 }, uRimCol: { value: new THREE.Color(0xfff3d8) }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
 const ramps = {};
@@ -66,9 +67,12 @@ const cache = new Map(); let faceGeo = null;
 const texL = new THREE.TextureLoader();
 const base = new URL('../assets/chars/', import.meta.url).href;
 export function loadChar(id) {
-  if (!cache.has(id)) cache.set(id, read(id).catch(e => { cache.delete(id); throw e; }));
-  return cache.get(id);
+  const k = Q.res > 2 && HI.has(id) ? 'hi/' + id : id; if (!cache.has(k)) cache.set(k, read(id, k).catch(e => { cache.delete(k); if (k !== id) return loadLow(id); throw e; }));
+  return cache.get(k);
 }
+export const loadLow = id => cache.get(id) || (cache.set(id, read(id, id).catch(e => { cache.delete(id); throw e; })), cache.get(id));
+// 画質に合ったモデルの細かさ。0が細かい
+export const charLod = (id, me) => Q.res > 2 ? me || !HI.has(id) ? 0 : 1 : me && Q.res ? 0 : 1;
 async function getFace() {
   return faceGeo ||= (async () => {
     const f = await (await fetch(base + 'face.json')).json(), g = new THREE.BufferGeometry(), n = f.pos.length / 3;
@@ -76,9 +80,9 @@ async function getFace() {
     g.setAttribute('aOut', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(.8), 3)); g.setIndex(f.idx); return g;
   })();
 }
-async function read(id) {
+async function read(id, k) {
   await MeshoptDecoder.ready;
-  const res = await fetch(`${base}${id}.bin`); if (!res.ok) throw new Error('モデルを読みこめません ' + id);
+  const res = await fetch(`${base}${k}.bin`); if (!res.ok) throw new Error('モデルを読みこめません ' + id);
   const buf = await res.arrayBuffer(), hl = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), B = {};
   for (const [n, off, len, cnt, st, kind] of h.b) {
     const src = new Uint8Array(buf, 4 + hl + off, len), dst = new Uint8Array(cnt * st);
@@ -95,7 +99,7 @@ async function read(id) {
   const def = { h, geo, face: null, tex: {} };
   if (h.face) {
     def.face = await getFace();
-    await Promise.all(['normal', 'half', 'happy', 'hurt', 'fierce'].map(async f => { const t = await texL.loadAsync(`${base}${id}_${f}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; def.tex[f] = t; }));
+    await Promise.all(['normal', 'half', 'happy', 'hurt', 'fierce'].map(async f => { const t = await texL.loadAsync(`${base}${id}_${f}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Q.res > 2 ? 16 : 4; def.tex[f] = t; }));
   }
   return def;
 }
@@ -143,7 +147,10 @@ export class CharModel {
     this.sp = new Map(h.springs.map(s => { const b = h.bones[s.i], r = V().set(s.tail[0] - b[2], s.tail[1] - b[3], s.tail[2] - b[4]); return [s.i, { ...s, rn: r.clone().normalize(), len: r.length(), cur: null, prev: V() }]; }));
     this.t = Math.random() * 9; this.pose = { rx: 0, y: 0 }; this.w = {}; this.blink = 2; this.face = ''; this.spinA = 0;
   }
-  lod(i) { const g = this.def.geo[i]; if (this.mesh.geometry !== g) { this.mesh.geometry = g; this.out.geometry = g; } }
+  geo(g) { if (this.mesh.geometry !== g) this.mesh.geometry = this.out.geometry = g; }
+  // 画質に合わせて形を入れかえる。最高では、離れた相手だけ軽い形にする
+  async detail(id, i, split) { try { const d = await loadChar(id), f = split ? (await loadLow(id)).geo[1] : null; this.near = d.geo[i]; this.far = f; this.geo(this.near); } catch { } }
+  byDist(d) { if (this.far) this.geo(d > (this.mesh.geometry === this.far ? 32 : 38) ? this.far : this.near); }
   setFace(f) { if (this.fmat && f !== this.face) { this.face = f; this.fmat.map = this.def.tex[f]; } }
   flash(col, k) { for (const m of this.mats) { m.userData.u.uFlashCol.value.set(col); m.userData.u.uFlash.value = k; } }
   aura(col, k) { for (const m of this.mats) m.userData.u.uAura.value.set(col).multiplyScalar(k); }

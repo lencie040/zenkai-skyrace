@@ -1,5 +1,6 @@
 // 空中コース：中心線のまわりの「風の通り道」。すべての位置を (s=進んだ距離, x=右, y=上) で扱う
 import * as THREE from 'three';
+import { Q, seg } from './quality.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const mod = (a, n) => ((a % n) + n) % n;
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -65,6 +66,7 @@ export function buildTrackMesh(tr, th) {
           float bars=step(.5,fract(v.y/6.))*smoothstep(.78,.80,e)*(1.-smoothstep(.90,.92,e));
           float st=1.-smoothstep(4.,4.4,abs(mod(v.y+4.,uL)-4.)); float chk=step(.5,fract(v.x/4.))==step(.5,fract(v.y/4.))?1.:0.;
           float a=.26+.62*side+.25*cen+.42*chev+.3*bars; vec3 c=mix(c1,c2,clamp(side+chev*.7+bars,0.,1.)); c=mix(c,vec3(chk),st); a=mix(a,.92,st);
+          ${Q.gfx > 2 ? 'vec2 g=vec2(v.x*1.6,v.y*.8-uT*9.); vec2 gi=floor(g); float gr=fract(sin(dot(gi,vec2(12.9,78.2)))*43758.5); float gl=step(.94,gr)*smoothstep(.5,.0,length(fract(g)-.5))*(.5+.5*sin(uT*5.+gr*90.)); c+=gl*.5; a=max(a,gl*.95); float fl=pow(.5+.5*sin(v.x*.9+sin(v.y*.05+uT)*2.),12.)*fract(v.y/90.-uT*.9); a+=fl*.22;' : ''}
           a*=1.-smoothstep(420.,760.,vd); gl_FragColor=vec4(c,a);
           #include <colorspace_fragment>
         }` })); m.renderOrder = 1; m.frustumCulled = false; g.add(m);
@@ -81,7 +83,7 @@ export function buildTrackMesh(tr, th) {
   }
   { // 光の門：速さを感じる目印
     const gap = 62, n = Math.floor(tr.L / gap), sh = [], S = 40; for (let k = 0; k <= S; k++) { const a = k / S * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); sh.push(V(Math.sign(c) * Math.abs(c) ** .55, Math.sign(s) * Math.abs(s) ** .55, 0)); }
-    const cv = new THREE.CatmullRomCurve3(sh.slice(0, S), true), geo = new THREE.TubeGeometry(cv, 56, .022, 5, true), im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, fog: true }), n), M = new THREE.Matrix4(), c1 = new THREE.Color(th.gate[0]), c2 = new THREE.Color(th.gate[1]);
+    const cv = new THREE.CatmullRomCurve3(sh.slice(0, S), true), geo = new THREE.TubeGeometry(cv, seg(56), .022, seg(5), true), im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, fog: true }), n), M = new THREE.Matrix4(), c1 = new THREE.Color(th.gate[0]), c2 = new THREE.Color(th.gate[1]);
     for (let i = 0; i < n; i++) { const f = tr.at(i * tr.L / n); M.makeBasis(f.r.clone().multiplyScalar(-(f.w + 2.6)), f.u.clone().multiplyScalar(f.h + 2.6), f.t.clone().multiplyScalar(18)); M.setPosition(f.p); im.setMatrixAt(i, M); im.setColorAt(i, i % 4 ? c1 : c2); }
     im.frustumCulled = false; g.add(im);
   }
