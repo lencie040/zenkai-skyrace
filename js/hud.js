@@ -5,15 +5,21 @@ export const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5,
 export const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), who = r => r.name || r.ch.name;
 const again = (e, c) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); };
 export class Hud {
-  constructor(app) { this.app = app; this.fl = 0; this.tn = 0; this.p = {}; this.ang = 0; }
+  constructor(app) { this.app = app; this.fl = 0; this.tn = 0; this.p = {}; this.ang = 0; const b = this.tb = document.createElement('div'); b.id = 'ta'; $('hud').append(b); }
   show(v) { $('hud').hidden = !v; if (!v) for (const i of ['speed', 'tint', 'flash', 'fog']) $(i).style.opacity = 0; }
   set(id, v) { if (this.p[id] !== v) { this.p[id] = v; $(id).textContent = v; return true; } }
   start(race) {
     this.p = {}; this.race = race; this.fl = this.tn = 0; this.ot = 0; this.w = ''; for (const i of ['cnt', 'msg', 'cut']) $(i).className = ''; for (const i of ['cnt', 'msg', 'feed', 'warn', 's0', 's1', 'iname', 'intro']) $(i).innerHTML = ''; $('laps').textContent = '/' + race.laps; this.sl = ['', '']; $('ti').textContent = 'アイテム'; $('hud').className = ''; $('s0').className = 'slot main'; $('s1').className = 'slot';
+    document.body.classList.toggle('ta', race.ta); this.rec = race.ta ? this.app.save.ta?.[race.def.id + race.lv]?.[0] : null; this.tb.innerHTML = ''; if (race.ta) this.board();
     $('pips').innerHTML = '<i></i>'.repeat(10); $('order').innerHTML = race.racers.map((r, i) => `<li style="--c:${r.ch.col};--i:${i}"><b></b><img src="assets/icon/${r.ch.id}.webp" alt=""><span>${esc(who(r))}</span><em></em></li>`).join(''); this.li = [...$('order').children]; this.ic = [];
     const c = this.mc = document.createElement('canvas'); c.width = c.height = 360; const g = c.getContext('2d'), P = race.track.P; let a = 1e9, b = -1e9, d = 1e9, e = -1e9, lo = 1e9, hi = -1e9; for (const q of P) { a = Math.min(a, q.x); b = Math.max(b, q.x); d = Math.min(d, q.z); e = Math.max(e, q.z); lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); }
     const k = 306 / Math.max(b - a, e - d); this.mp = p => [180 - (p.x - (a + b) / 2) * k, 180 - (p.z - (d + e) / 2) * k]; g.lineCap = g.lineJoin = 'round'; for (const q of race.track.cuts) for (const [col, w] of [['#1c2350', 11], ['#3ee08a', 5]]) { g.beginPath(); g.moveTo(...this.mp(q.A)); g.lineTo(...this.mp(q.B)); g.setLineDash(w > 9 ? [] : [9, 11]); g.strokeStyle = col; g.lineWidth = w; g.stroke(); } g.setLineDash([]); // 近道は緑の点線
     g.beginPath(); P.forEach((q, i) => { const [x, y] = this.mp(q); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.strokeStyle = '#1c2350'; g.lineWidth = 20; g.stroke(); for (let i = 0; i < P.length; i++) { const q = P[i], r = P[(i + 1) % P.length], h = (q.y - lo) / (hi - lo || 1); g.beginPath(); g.moveTo(...this.mp(q)); g.lineTo(...this.mp(r)); g.strokeStyle = `hsl(${210 - h * 10} ${60 + h * 30}% ${52 + h * 46}%)`; g.lineWidth = 11; g.stroke(); } const [x, y] = this.mp(P[0]); g.fillStyle = '#ffd34d'; g.fillRect(x - 12, y - 3, 24, 7);
+  }
+  // タイムアタックの周回タイム。いまの周までのベストとの差を返す
+  board() {
+    const R = this.race, B = this.rec, L = R.human.laps || [], df = n => { if (!B) return ''; let d = 0; for (let i = 0; i < n; i++) d += L[i] - B.l[i]; return (d < 0 ? '−' : '+') + Math.abs(d).toFixed(2); };
+    this.tb.innerHTML = `<p class="b"><span>ベスト</span><b>${B ? fmt(B.t) : '記録なし'}</b></p>` + Array.from({ length: R.laps }, (_, i) => { const d = i < L.length ? df(i + 1) : ''; return `<p${i < L.length ? '' : ' class="n"'}><span>${i + 1}周目</span><b>${i < L.length ? fmt(L[i]) : '-:--.--'}</b><em class="${d[0] === '−' ? 'f' : ''}">${d}</em></p>`; }).join(''); return df(L.length);
   }
   // スタート前のコース紹介。しかけと操作を伝えて、カウントが始まったら引っこむ
   intro(def, dev) {
