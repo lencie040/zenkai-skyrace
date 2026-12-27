@@ -29,9 +29,10 @@ export class Racer {
   place(prog, x, y) { const t = this.race.track; this.out = false; this.ok = this.prog = prog; this.s = mod(prog, t.L); this.x = x; this.y = y; t.at(this.s, this.f); t.pos(this.s, x, y, this.p); this.setDir(); }
   setDir() { const f = this.f, c = Math.cos(this.th); this.dir.copy(f.t).multiplyScalar(Math.cos(this.psi) * c).addScaledVector(f.r, Math.sin(this.psi) * c).addScaledVector(f.u, Math.sin(this.th)); }
   get safe() { return this.inv > 0 || this.star > 0 || this.train > 0 || this.mochi > 0 || this.bolt > 0 || this.ghost > 0; }
-  boost(t, k = 1.32, kick = true) { this.bT = Math.max(this.bT, t * (k > 1.29 ? this.tb : 1)); this.bK = this.bT > 0 ? Math.max(this.bK, k) : k; if (kick) this.v = Math.max(this.v, this.top * (k - .1)); this.race.on('boost', this, t); }
+  boost(t, k = 1.32, kick = true) { if (this.remote) return; this.bT = Math.max(this.bT, t * (k > 1.29 ? this.tb : 1)); this.bK = this.bT > 0 ? Math.max(this.bK, k) : k; if (kick) this.v = Math.max(this.v, this.top * (k - .1)); this.race.on('boost', this, t); }
   // 攻撃を受ける。防いだら false
   hit(src, o = {}) {
+    if (this.remote) return false; // 通信相手への攻撃は、当たったかどうかを相手の端末が決める
     if (this.done && !o.force) return false; if (this.mochi > 0 && src && src !== this) { this.race.items.reflect(this, src); return false; } if (this.safe) return false;
     if (this.shield > 0) { this.shield = 0; this.inv = .8; this.race.on('guard', this); return false; }
     this.spin = o.t ?? (src ? 1.05 : .75); this.spinD = this.spin; this.v *= o.v ?? (src ? .3 : .5); this.inv = this.spin + 1.5; this.dr = 0; this.drT = 0; this.bT = 0; this.trick = 0; const n = Math.min(3, this.fe); this.fe -= n; this.race.on('hit', this, src, n); return true;
@@ -116,6 +117,22 @@ export class Racer {
   dash() { if (this.fe < DASH || this.bT > .25 || this.spin > 0 || this.freeze > 0 || this.train > 0 || this.done) return; this.fe -= DASH; this.boost(1.05, 1.33); this.race.on('dash5', this); }
   swap() { if (this.items.length > 1) { this.items.reverse(); this.race.on('swapi', this); } }
   hover(dt, inp) { this.steer = damp(this.steer, inp.steer * .4, 6, dt); this.rev = inp.drift || inp.driftP; }
+
+  // ---- 通信相手 ----
+  // 届いた最後の状態から「いま」の位置を予測し、なめらかに追いつく
+  follow(dt) {
+    const R = this.race, tr = R.track, f = this.f, q = this.nq, pe = this.pe ||= V(); for (const k of ['bT', 'spin', 'inv', 'star', 'shield', 'freeze', 'rew', 'ghost', 'train', 'mochi', 'bolt', 'shrink', 'trick', 'cast', 'cape', 'fog', 'slow', 'missT', 'mag']) if (this[k] > 0) this[k] = Math.max(0, this[k] - dt);
+    this.kx = this.ky = 0; if (!q) return; const age = clamp(R.t - q.t, 0, .45), tp = q.prog + q.vs * age, p0 = this.prog, was = V().copy(this.p), jump = Math.abs(tp - p0) > 40, k = jump ? 1 : 1 - Math.exp(-9 * dt), wasOut = this.out;
+    this.prog += (jump ? 0 : q.vs * dt); this.prog += (tp - this.prog) * k; this.s = mod(this.prog, tr.L); this.out = q.out; this.resc = q.resc ? .2 : 0; this.v = damp(this.v, q.v, 12, dt); this.steer = damp(this.steer, q.steer, 12, dt); this.dr = q.dr; this.lvl = q.lvl;
+    const turn = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * (1 - Math.exp(-14 * dt));
+    if (q.out || q.resc) { // 近道の中や、運ばれているとき
+      const g = tr.at(this.s, this.g); f.w = g.w; f.h = g.h; f.k = 0; f.p.copy(g.p); if (q.out) { this.wy = wasOut ? turn(this.wy ?? q.psi, q.psi) : q.psi; f.u.copy(UP); f.t.set(Math.sin(this.wy), 0, Math.cos(this.wy)); f.r.crossVectors(f.t, f.u); this.psi = 0; this.th = q.th; } this.p.set(...q.p); if (q.out) { this.setDir(); this.p.addScaledVector(this.dir, q.v * age); } this.local(g);
+    } else { tr.at(this.s, f); const e = wasOut || jump ? 1 : k, tx = clamp(q.x + q.vx * age, -f.w - 9, f.w + 9), ty = clamp(q.y + q.vy * age, -f.h - 6, f.h + 6); this.x += q.vx * dt * (e < 1); this.y += q.vy * dt * (e < 1); this.x += (tx - this.x) * e; this.y += (ty - this.y) * e; this.psi = wasOut ? q.psi : turn(this.psi, q.psi); this.th = damp(this.th, q.th, 12, dt); tr.pos(this.s, this.x, this.y, this.p); this.setDir(); }
+    if (jump) pe.set(0, 0, 0); else if (wasOut !== this.out || q.out || q.resc) { pe.copy(was).sub(this.p).addScaledVector(this.dir, this.v * dt); if (pe.lengthSq() > 900) pe.set(0, 0, 0); } pe.multiplyScalar(Math.exp(-9 * dt)); this.p.add(pe);
+    this.ds = clamp(this.prog - p0, -12, 12); if (!q.out) { this.ok = this.prog; R.passBy(this, this.ds); } this.lap = Math.max(this.lap, Math.floor(this.prog / tr.L) + 1);
+  }
+  // 抜けた人の走者を、この端末のCPUが引き継ぐ
+  takeover(cpu) { const v = this.v, d = this.done; this.remote = false; this.own = 0; this.cpu = cpu; this.nq = this.nl = null; this.rew = this.resc = 0; this.ai.cut = null; this.place(this.out ? this.ok : this.prog, clamp(this.x, -this.f.w, this.f.w), clamp(this.y, -this.f.h, this.f.h)); this.psi = clamp(this.psi, -.6, .6); this.v = v; this.done = d; this.hist = []; }
 
   // ---- CPU ----
   think(dt, inp) {

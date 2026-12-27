@@ -1,0 +1,63 @@
+// オンライン対戦の画面：入口、部屋、メニュー、結果
+import { CHARS, CHAR } from './chars.js';
+import { STAGES } from './stages.js';
+import { CLASSES, CPUS } from './racer.js';
+import { Net, why, cleanName } from './net.js';
+import { esc, fmt } from './hud.js';
+const ui = document.getElementById('ui'), $t = () => document.getElementById('touch');
+const opts = (L, v) => L.map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${n}</option>`).join(''), full = c => c.name === 'ルミフィア' ? `${c.name}（${c.title}）` : c.name;
+
+export const roomUI = {
+  online(msg = '', code = '') {
+    this.screen = 'online'; const on = this.save.on ||= { name: '', cpus: [] };
+    this.html(`<div class="box onl"><h2>オンライン対戦</h2>${msg ? `<p class="err" role="alert">${msg}</p>` : ''}<label class="row"><span>なまえ</span><input id="oname" maxlength="10" value="${esc(on.name)}" placeholder="プレイヤー" autocomplete="off" enterkeyhint="done"></label>
+      <div class="two"><section><h3>部屋をつくる</h3><p>5けたの部屋番号が出るので、友だちに伝えよう。</p><button class="big a" data-a="mk">つくる</button></section><section><h3>部屋に入る</h3><label><span>部屋番号</span><input id="ocode" inputmode="numeric" maxlength="5" value="${esc(code)}" placeholder="12345" autocomplete="off" enterkeyhint="go"></label><button class="big a" data-a="in">入る</button></section></div>
+      <p class="note">8人まで。足りないぶんはCPUが入ります。参加者どうしの端末が直接つながるので、知っている人とだけ遊んでください。</p><div class="row"><button class="big" data-a="b">もどる</button></div></div>`, 'veil');
+    const nm = ui.querySelector('#oname'), cd = ui.querySelector('#ocode'), keep = () => { on.name = nm.value.trim() ? cleanName(nm.value) : ''; this.store(); }, num = s => s.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/\D/g, '').slice(0, 5);
+    nm.onchange = keep; const go = () => { keep(); const c = num(cd.value); if (c.length !== 5) { this.online('部屋番号は5けたの数字です。', c); ui.querySelector('#ocode').focus(); return; } this.enter(c); }; cd.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) go(); };
+    this.on({ b: () => this.title(), mk: () => { keep(); this.enter(); }, in: go });
+  },
+  async enter(code) { // code なし＝部屋をつくる
+    const on = this.save.on, n = new Net(this); this.net?.close(); this.net = n; this.html(`<div class="box" style="width:min(92vw,26em)"><h2>${code ? '部屋に入っています…' : '部屋を用意しています…'}</h2><button class="big" data-a="x">やめる</button></div>`, 'veil'); this.on({ x: () => { n.close(); if (this.net === n) this.net = null; this.online('', code); } });
+    try { await (code ? n.join(code, on.name, this.save.char) : n.host(on.name, this.save.char, { stage: this.save.stage, lv: this.save.lv, cpus: on.cpus })); if (this.net !== n || n.dead) return n.close(); if (this.screen === 'online') this.room(); }
+    catch (e) { if (this.net !== n) return; n.close(); this.net = null; if (this.screen === 'online') this.online(why(e), code); }
+  },
+  // 部屋の中
+  room() {
+    const n = this.net; if (!n) return this.title(); this.screen = 'room'; this.menu = false; this.hud.show(false); this.audio.music(0, 118); this.tk = {}; this.auto = false; const old = this.race; this.race = null; old?.dispose(); this.drawRoom();
+  },
+  drawRoom() {
+    const n = this.net, R = n.room, H = n.isHost, busy = R.racing || n.racing, cn = 8 - R.players.length, me = R.players.find(p => p.id === n.pid) || R.players[0], used = new Set([...R.players.map(p => p.ch), ...R.cpus.slice(0, cn).map(c => c.ch)]); const seg = (a, L, v) => `<div class="seg">${L.map((s, i) => `<button data-a="${a}" data-i="${i}" aria-pressed="${i === v}"${H && !busy ? '' : ' disabled'}>${s.name}</button>`).join('')}</div>`, foc = document.activeElement?.id;
+    const same = R.cpus.slice(0, cn).every(c => c.lv === R.cpus[0].lv);
+    this.html(`<div class="hd"><button class="bk" data-a="b">部屋を出る</button><h2>部屋番号 <b class="code">${esc(n.code)}</b></h2><button class="bk" data-a="cp">招待リンクをコピー</button></div>
+      <div class="mem"><h3>出場する8人<small>${R.players.length}人＋CPU ${cn}人</small></h3><ol>${R.players.map(p => `<li class="${p === me ? 'me' : ''}" style="--c:${CHAR[p.ch].col}"><img src="assets/icon/${p.ch}.webp" alt=""><b>${esc(p.name)}</b><span>${full(CHAR[p.ch])}</span><em>${p.id === 0 ? '部屋主' : ''}${p === me ? ' あなた' : ''}</em></li>`).join('')}${R.cpus.slice(0, cn).map((c, i) => `<li class="cpu" style="--c:${CHAR[c.ch]?.col}"><img src="assets/icon/${c.ch}.webp" alt=""><b>CPU${i + 1}</b>${H && !busy ? `<select id="c${i}" data-s="ch" data-i="${i}" aria-label="CPU${i + 1}のキャラクター">${opts(CHARS.filter(q => q.id === c.ch || !used.has(q.id)).map(q => [q.id, full(q)]), c.ch)}</select><select id="l${i}" data-s="lv" data-i="${i}" aria-label="CPU${i + 1}の強さ">${opts(CPUS.map((q, k) => [k, q.name]), c.lv)}</select>` : `<span>${full(CHAR[c.ch] || CHARS[0])}</span><em>${CPUS[c.lv].name}</em>`}</li>`).join('')}</ol>${H && !busy && cn > 1 ? `<label class="all">CPUの強さをまとめて変える<select id="all">${same ? '' : '<option selected disabled>ばらばら</option>'}${opts(CPUS.map((q, k) => [k, q.name]), same ? R.cpus[0].lv : -1)}</select></label>` : ''}</div>
+      <div class="cfg"><div class="cfb"><h3>あなたのキャラクター</h3><div class="mini">${CHARS.map(c => `<button data-a="c" data-id="${c.id}" style="--c:${c.col}" aria-pressed="${c.id === me.ch}" aria-label="${c.title} ${c.name}"><img src="assets/icon/${c.id}.webp" alt=""></button>`).join('')}</div><p class="sty">${full(CHAR[me.ch])}：${CHAR[me.ch].style}</p><h3>コース</h3>${seg('st', STAGES, R.stage)}<h3>速さ</h3>${seg('lv', CLASSES, R.lv)}</div>
+      <div class="go">${H ? `<button class="big a" data-a="go"${busy ? ' disabled' : ''}>スタート</button>` : ''}<p role="status">${busy ? 'レース中です。終わるまでお待ちください。' : H ? 'そろったらスタート。足りないぶんはCPUが飛びます。' : '部屋主がスタートするのを待っています。'}</p></div></div><div class="toast" aria-live="polite"></div>`, 'scr room');
+    this.on({ b: () => this.leave(), cp: b => this.invite(b), c: b => { this.save.char = +b.dataset.id; this.store(); n.me(+b.dataset.id); }, st: b => { this.save.stage = +b.dataset.i; this.store(); n.set({ stage: +b.dataset.i }); }, lv: b => { this.save.lv = +b.dataset.i; this.store(); n.set({ lv: +b.dataset.i }); }, go: () => n.start() });
+    const keep = () => { this.save.on.cpus = R.cpus.map(c => c.lv); this.store(); n.sync(); }; ui.querySelectorAll('select[data-s]').forEach(s => s.onchange = () => { R.cpus[+s.dataset.i][s.dataset.s] = +s.value; keep(); }); const all = ui.querySelector('#all'); if (all) all.onchange = () => { R.cpus.forEach(c => { c.lv = +all.value; }); keep(); }; if (foc) document.getElementById(foc)?.focus({ preventScroll: true });
+  },
+  onRoom() { if (this.screen === 'room') this.drawRoom(); },
+  note(t) { const e = ui.querySelector('.toast'); if (e) setTimeout(() => { const q = ui.querySelector('.toast'); if (q) { q.textContent = t; q.classList.remove('on'); void q.offsetWidth; q.classList.add('on'); } }, 30); },
+  async invite() { const u = `${location.origin}${location.pathname}?room=${this.net.code}`; try { await navigator.clipboard.writeText(u); this.note('リンクをコピーしました'); } catch { this.note(`部屋番号は ${this.net.code} です`); } },
+  leave() { this.net?.close(); this.net = null; this.menu = false; if (this.race && !this.auto) { const o = this.race; this.race = null; this.tk = {}; o.dispose(); } this.title(); },
+  // 部屋主との通信が切れた
+  onLost(inRace) { this.net = null; if (inRace && (this.screen === 'race')) { this.solo = true; this.hud.msg('通信が切れました。残りはCPUが飛びます'); if (this.menu) this.netMenu(); return; } if (this.screen === 'result') { this.solo = true; return this.results(); } if (this.screen === 'title' || this.screen === 'online') return; this.tk = {}; const o = this.race; this.race = null; o?.dispose(); this.auto = false; this.title(); this.online('部屋との通信が切れました。'); },
+
+  // ---- レース ----
+  async startNet(m) {
+    const n = this.net, def = STAGES[m.stage]; this.gp = null; this.menu = this.paused = this.auto = this.solo = false; this.stageI = m.stage; this.screen = 'load'; this.hud.show(false); this.loading(def); this.audio.music(null); await new Promise(r => setTimeout(r, 60)); if (this.net !== n || n.rid !== m.rid) return;
+    const bar = ui.querySelector('i'), R = await this.make(def, m.lv, m.ros.map(r => r.ch), m.ros.findIndex(r => r.name && r.own === n.pid), k => bar?.style.setProperty('--v', k), m.ros); if (!R) return; if (this.net !== n) { if (this.race === R) { this.race = null; R.dispose(); this.leave(); } return; }
+    this.enterRace(R, def); if (n.t0 === null) this.hud.msg('ほかの人を待っています'); n.loaded(); if (n.result) this.results();
+  },
+  netMenu() { // レースは止めずにメニューだけ出す
+    if (this.menu) { this.menu = false; ui.innerHTML = ''; $t().hidden = !this.touch; return; } this.menu = true; this.html(`<div class="box" style="width:min(92vw,26em)"><h2>メニュー</h2><p>オンラインではレースは止まりません。</p><button class="big a" data-a="r">続ける</button><button class="big" data-a="s">設定</button><button class="big" data-a="t">部屋を出る</button></div>`, 'veil'); this.on({ r: () => this.netMenu(), s: () => this.settings(true), t: () => this.leave() });
+  },
+  onEnd() { if (this.screen === 'race' || this.screen === 'result') { this.menu = false; this.results(); } },
+  // オンラインの進行は実際の時計に合わせる。描画が間引かれても（裏の画面、重い端末）、たまったぶんを刻んで追いつく
+  netStep() { const t = performance.now(), dt = Math.min(2, (t - (this.simT || t)) / 1000); this.simT = t; if (!this.race?.net || this.race.state === 'load' || dt <= 0) return; const n = Math.ceil(dt / .034); for (let i = 0; i < n && this.race?.net; i++) this.step(dt / n); },
+  netResults() {
+    const R = this.race, n = R.net, end = n?.result, me = R.human, first = this.screen !== 'result'; this.screen = 'result'; this.hud.show(false); clearTimeout(this.resT); const L = end ? end.map(q => ({ r: R.racers[q.i], t: q.t, d: q.d })) : R.standings().map(r => ({ r, t: r.done ? r.time : r.est, d: r.done })), i = L.findIndex(q => q.r === me); if (first && me.done) this.best(me.time);
+    this.html(`<div class="res"><h2>${!me.done ? 'タイムアップ' : end ? `${i + 1}位${i ? 'でゴール' : 'でゴール！'}` : 'ゴール！'}</h2><ol>${L.map((q, k) => `<li class="${q.r === me ? 'me' : ''}" style="--c:${q.r.ch.col}"><b>${k + 1}</b><img src="assets/icon/${q.r.ch.id}.webp" alt=""><span>${q.r.name ? esc(q.r.name) : q.r.ch.name}<small> ${q.r.name ? q.r.left ? '途中で抜けました' : q.r.ch.name : 'CPU・' + CPUS[q.r.cpuLv].name}</small></span><span>${q.d ? fmt(q.t) : end ? 'ゴールならず' : '飛行中'}</span><span></span></li>`).join('')}</ol><div class="row"><button class="big a" data-a="r"${end ? '' : ' disabled'}>${end ? '部屋へもどる' : 'みんなを待っています'}</button><button class="big" data-a="t">部屋を出る</button></div></div>`, 'scr'); this.on({ r: () => this.room(), t: () => this.leave() });
+    if (!end) this.resT = setTimeout(() => { if (this.screen === 'result' && this.race === R && R.net) this.netResults(); }, 700);
+  },
+};
