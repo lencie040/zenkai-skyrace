@@ -95,7 +95,7 @@ export class Items {
       const e = this.ents[i]; e.t += dt; e.life -= dt; let dead = e.life <= 0;
       if (e.upd) { if (e.upd(dt, e) === false) dead = true; }
       else {
-        if (e.tg) { if (e.tg.done || e.tg.rew > 0 || e.tg.out) e.tg = null; else { const g = tr.gap(e.tg.s, e.s), k = Math.abs(g) < 90 ? 6.5 : 2; e.x = damp(e.x, e.tg.x, k, dt); e.y = damp(e.y, e.tg.y, k, dt); if (g > 0 && g < 160 || e.v < 0) { e.tg.missT = .25; e.tg.missG = Math.abs(g); } if (e.v > 0 && g < -6) e.tg = null; } }
+        if (e.tg) { if (e.tg.done || e.tg.rew > 0 || e.tg.out) e.tg = null; else { const g = tr.gap(e.tg.s, e.s), k = Math.abs(g) < 90 ? 6.5 : 2; e.x = damp(e.x, e.tg.x, k, dt); e.y = damp(e.y, e.tg.y, k, dt); if (g > 0 && g < 160 || e.v < 0) { e.tg.missT = .25; e.tg.missG = Math.abs(g); e.tg.missF = e.v < 0; } if (e.v > 0 && g < -6) e.tg = null; } }
         if (e.vx) { e.x += e.vx * dt; e.y += e.vy * dt; const w = tr.at(e.s, this.f ||= {}); if (Math.abs(e.x) > w.w) { e.x = Math.sign(e.x) * w.w; e.vx *= -1; } if (Math.abs(e.y) > w.h) { e.y = Math.sign(e.y) * w.h; e.vy *= -1; } }
         e.s = mod(e.s + e.v * dt, tr.L); const f = tr.at(e.s, this.f ||= {}); tr.pos(e.s, e.x, e.y, e.obj.position); e.obj.up.copy(f.u); e.obj.lookAt(V().copy(e.obj.position).add(f.t)); if (e.spin) { e.spin.rotation.z += dt * 12; e.spin.rotation.y += dt * 7; } if (e.arm) e.obj.scale.setScalar(Math.min(1, e.t * 3) * (1 + .06 * Math.sin(e.t * 5)));
         if (e.v && Math.random() < dt * 60) R.fx.burst(e.obj.position, { n: 1, color: e.col, speed: 2, size: 1.6, life: .45, k: K.star });
@@ -137,7 +137,7 @@ export class Items {
   drop(r, tg, o) { // 空から大きなものを落とす
     const R = this.race, g = new THREE.Group(), b = new THREE.Mesh(new THREE.IcosahedronGeometry(o.size, o.det ?? 4), o.mat), h = new THREE.Mesh(new THREE.SphereGeometry(o.size * 1.4, 20, 14), matAdd(o.halo, .35)); g.add(b, h); const mk = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 48), matAdd(o.halo, .9)); R.scene.add(mk); let s = tg.s, x = tg.x, y = tg.y, lead = 0; const T = o.wait + .55; R.on('drop', r, tg);
     this.add({ type: 'fx', s, x, y, r: 0, life: 9, obj: g, upd: (dt, e) => {
-      if (e.t < o.wait) { lead = tg.v * (T - e.t); s = tg.s + lead * .93; x = damp(x, tg.x, 5, dt); y = damp(y, tg.y, 5, dt); if (tg.human) tg.missT = .3; } const f = this.place(mk, s, x, y); mk.scale.setScalar(o.rad * (1.5 - .5 * Math.min(1, e.t / o.wait))); mk.material.opacity = .5 + .4 * Math.sin(e.t * 26);
+      if (e.t < o.wait) { lead = tg.v * (T - e.t); s = tg.s + lead * .93; x = damp(x, tg.x, 5, dt); y = damp(y, tg.y, 5, dt); if (tg.human) { tg.missT = .3; tg.missG = null; } } const f = this.place(mk, s, x, y); mk.scale.setScalar(o.rad * (1.5 - .5 * Math.min(1, e.t / o.wait))); mk.material.opacity = .5 + .4 * Math.sin(e.t * 26);
       const k = clamp((e.t - o.wait) / .55, 0, 1); this.place(g, s, x, y); g.position.addScaledVector(f.u, 95 * (1 - k * k)).addScaledVector(f.t, -30 * (1 - k)); b.rotation.x += dt * 4; g.scale.setScalar(Math.min(1, e.t / o.wait * 1.05)); if (k > 0 && Math.random() < dt * 90) R.fx.burst(g.position, { n: 3, color: o.col, speed: 8, size: 4, life: .7, spread: o.size * .6 });
       if (k >= 1) { R.fx.boom(R.track.pos(s, x, y, V()), o.col, o.rad, f.u.clone()); R.shake(s, 1.2); R.flash('#' + new THREE.Color(o.halo).getHexString(), .4); this.blast(r, s, x, y, o.rad, { t: 1.3 }); R.sound('bigboom', s); o.end?.(mod(s, R.track.L), x, y); return false; } }, end: () => mk.removeFromParent() });
   }

@@ -16,15 +16,16 @@
 <canvas id="gl"></canvas>
 <div id="speed"></div><div id="tint"></div><div id="fog"></div><div id="flash"></div>
 <div id="hud" hidden>
-  <div class="tl"><div class="lap"><small>周回</small><b id="lap">1</b><span id="laps">/3</span></div><div class="fe"><svg viewBox="0 0 64 64" fill="none" stroke="#1c2350" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(32 31) rotate(24)"><path d="M0 24C-14 11-13-11 3-26 14-10 13 12 0 24Z" fill="#ffd34d"/><path d="M0 28 2-10M0 10-7 2M0 4 8-5"/></g></svg><b id="fe">0</b></div></div>
-  <div class="slots"><div class="slot main" id="s0"></div><div class="slot" id="s1"></div><div id="iname"></div></div>
+  <div class="tl"><div class="chip lap"><small>周回</small><b id="lap">1</b><span id="laps">/3</span></div><div class="chip fe"><svg viewBox="0 0 64 64" fill="none" stroke="#1c2350" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(32 31) rotate(24)"><path d="M0 24C-14 11-13-11 3-26 14-10 13 12 0 24Z" fill="#ffd34d"/><path d="M0 28 2-10M0 10-7 2M0 4 8-5"/></g></svg><b id="fe">0</b><span id="pips"></span><kbd>F</kbd></div></div>
+  <div class="slots"><div class="slot main" id="s0"></div><kbd class="ikey">E</kbd><div class="slot" id="s1"></div><div id="iname"></div></div>
   <div class="tr"><div id="time">0:00.00</div><canvas id="map" width="360" height="360"></canvas></div>
   <div class="bl"><b id="rank">1</b><span>位</span></div>
-  <div class="br"><div id="spd">0</div><small>km/h</small><div class="dg"><i id="dg"></i></div></div>
+  <div class="br"><svg viewBox="0 0 100 78"><path class="t" d="M14 71A44 44 0 1 1 86 71" pathLength="100"/><path class="v" id="arc" d="M14 71A44 44 0 1 1 86 71" pathLength="100"/></svg><div id="spd">0</div><small>km/h</small></div>
   <ol id="order"></ol>
-  <div id="warn"></div><div id="msg"></div><div id="cnt"></div><div id="feed"></div><div id="cut"></div><div id="wrong"></div>
+  <div id="dg"><i></i><i></i><i></i></div>
+  <div id="warn"></div><div id="msg"></div><div id="cnt"></div><div id="feed"></div><div id="cut"></div><div id="wrong"></div><div id="intro"></div>
 </div>
-<div id="touch" hidden><div class="tpad"><i></i></div><button data-t="drift" class="tb drift">ドリフト</button><button data-t="item" class="tb item">アイテム</button><button data-t="back" class="tb back">後ろ</button><button data-t="dash" class="tb dash">羽ダッシュ</button><button data-t="swap" class="tb swap">入替</button><button class="tb pause" id="tpause" aria-label="一時停止">Ⅱ</button></div>
+<div id="touch" hidden><div class="tpad"><i></i></div><button data-t="drift" class="tb drift">ドリフト</button><button data-t="item" class="tb item" aria-label="アイテム"><span id="ti">アイテム</span></button><button data-t="back" class="tb back">後ろ</button><button data-t="dash" class="tb dash">羽ダッシュ</button><button data-t="swap" class="tb swap">入替</button><button class="tb pause" id="tpause" aria-label="一時停止">Ⅱ</button></div>
 <div id="ui"></div>
 <div id="rot"><p>画面を横向きにしてください</p></div>
 <noscript>このゲームにはJavaScriptが必要です。</noscript>

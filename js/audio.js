@@ -11,14 +11,15 @@ const SONGS = [
 ];
 const N = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 export class Audio {
-  constructor(save) { this.vol = save.vol; this.last = {}; }
+  constructor(save) { this.sv = save; this.last = {}; }
   init() {
-    if (this.ctx) { this.ctx.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.ctx = new C(); this.out = c.createGain(); const cp = c.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 5; this.out.connect(cp).connect(c.destination); this.sfx = c.createGain(); this.bgm = c.createGain(); this.sfx.connect(this.out); this.bgm.connect(this.out); this.bgm.gain.value = .5; this.setVol(this.vol);
+    if (this.ctx) { this.ctx.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.ctx = new C(); this.out = c.createGain(); const cp = c.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 5; this.out.connect(cp).connect(c.destination); this.sfx = c.createGain(); this.bgm = c.createGain(); this.sfx.connect(this.out); this.bgm.connect(this.out); this.mix(this.sv);
     const b = this.nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const w = c.createBufferSource(); w.buffer = b; w.loop = true; this.wf = c.createBiquadFilter(); this.wf.type = 'bandpass'; this.wf.Q.value = .7; this.wf.frequency.value = 400; this.wg = c.createGain(); this.wg.gain.value = 0; w.connect(this.wf).connect(this.wg).connect(this.sfx); w.start(); this.o1 = c.createOscillator(); this.o1.type = 'triangle'; this.og = c.createGain(); this.og.gain.value = 0; this.o1.connect(this.og).connect(this.sfx); this.o1.start();
     setInterval(() => this.seq(), 40);
   }
-  setVol(v) { this.vol = v; if (this.out) this.out.gain.setTargetAtTime(v * .9, this.ctx.currentTime, .03); }
+  // 音量：全体・曲・効果音。「中」がもとの大きさ
+  mix(s) { this.sv = s; if (!this.out) return; const t = this.ctx.currentTime; this.out.gain.setTargetAtTime(s.vol * .9, t, .03); this.bgm.gain.setTargetAtTime(.5 * s.mus / .7, t, .03); this.sfx.gain.setTargetAtTime(s.se / .7, t, .03); }
   engine(sp, drift, on) { if (!this.ctx) return; const t = this.ctx.currentTime; this.wg.gain.setTargetAtTime(on ? .05 + .17 * sp * sp : 0, t, .08); this.wf.frequency.setTargetAtTime(280 + 900 * sp + (drift ? 700 : 0), t, .08); this.og.gain.setTargetAtTime(on ? .028 : 0, t, .08); this.o1.frequency.setTargetAtTime(70 + 110 * sp + (drift ? 40 : 0), t, .06); }
   tone(f0, f1, d, v = .2, type = 'sine', at = 0) { const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); g.gain.setValueAtTime(1e-4, t); g.gain.linearRampToValueAtTime(v * this.k, t + .006); g.gain.exponentialRampToValueAtTime(1e-4, t + d); o.connect(g).connect(this.sfx); o.start(t); o.stop(t + d + .05); }
   noise(d, f0, f1, v = .2, q = 1, at = 0) { const c = this.ctx, t = c.currentTime + at, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.nb; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + d); g.gain.setValueAtTime(1e-4, t); g.gain.linearRampToValueAtTime(v * this.k, t + .008); g.gain.exponentialRampToValueAtTime(1e-4, t + d); s.connect(f).connect(g).connect(this.sfx); s.start(t, Math.random()); s.stop(t + d + .05); }
