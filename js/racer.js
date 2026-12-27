@@ -3,6 +3,13 @@ import * as THREE from 'three';
 import { clamp, lerp, damp, mod, smooth } from './track.js';
 const V = () => new THREE.Vector3();
 export const BASE = 70, CLASSES = [{ name: 'そよかぜ', k: .84 }, { name: 'はやて', k: 1 }, { name: 'しっぷう', k: 1.13 }];
+// CPUの強さ。base=基本の速さ、low/up=自分が遅れた時/先行した時の加減、rocket=ロケットスタート率、use=アイテムを使うまでの間、dodge=回転する羽根をよける率
+export const CPUS = [
+  { name: 'よわい', base: .88, low: -.12, up: .06, rocket: .25, use: 1.3, dodge: .45 },
+  { name: 'ふつう', base: .94, low: -.08, up: .08, rocket: .5, use: 1, dodge: .6 },
+  { name: 'つよい', base: 1, low: -.035, up: .1, rocket: .8, use: .7, dodge: .8 },
+  { name: 'おに', base: 1.03, low: -.02, up: .11, rocket: 1, use: .45, dodge: .93 },
+];
 export const DR = [.75, 1.75, 3], DRCOL = ['#5fd8ff', '#ffb03a', '#d47bff'], DRB = [.65, 1.25, 2.1]; // ドリフトの段階：ためる秒数、色、加速の秒数
 const X = 1.7;
 
@@ -89,13 +96,13 @@ export class Racer {
       a.avoid = 0; for (const h of R.dangers(this)) { const g = mod(h.s - this.s, tr.L); if (g > 75 || g < 1) continue; const dx = tx - h.x, dy = ty - h.y, r = h.r + 3; if (Math.abs(dx) < r && Math.abs(dy) < r) { if (Math.abs(this.x - h.x) > Math.abs(this.y - h.y) || h.tall) tx = h.x + (Math.sign(this.x - h.x) || 1) * (r + 1.5); else ty = h.y + (Math.sign(this.y - h.y) || 1) * (r + 1); if (Math.abs(tx) > f.w) tx = h.x - Math.sign(tx) * (r + 1.5); } }
       a.tx = clamp(tx, -f.w * .88, f.w * .88); a.ty = clamp(ty, -f.h * .82, f.h * .82);
       a.k = 0; for (const q of [15, 35, 55]) a.k += tr.at(this.s + q, a.f).k / 3;
-      const lead = R.human && !R.human.done ? R.human.prog - this.prog : 0; this.rub = a.skill * [.835, .88, .955][R.lv] * (1 + clamp(lead / 900, [-.15, -.12, -.08][R.lv], [.05, .075, .095][R.lv]));
+      const lead = R.human && !R.human.done ? R.human.prog - this.prog : 0; this.rub = a.skill * R.cpu.base * (1 + clamp(lead / 900, R.cpu.low, R.cpu.up));
     }
     const look = 26 + this.v * .28, pd = clamp((a.tx - this.x) / look, -.7, .7), need = tr.at(this.s + this.v * .12, a.f).k * this.v / this.hnd; inp.steer = clamp((pd - this.psi) * 3.4 + need, -1, 1); inp.pitch = clamp((a.ty - this.y) * .16, -1, 1); if (this.fog > 0 || this.slow > 0 && this.slowK < .8) inp.steer = clamp(inp.steer + Math.sin(R.time * 3 + this.slot) * .25, -1, 1);
     const kn = a.k * this.v / this.hnd; if (!this.dr) { if (Math.abs(kn) > .52 && Math.sign(kn) === Math.sign(inp.steer) && Math.abs(inp.steer) > .3) { inp.drift = true; } else inp.drift = false; } else { const over = (this.psi - pd) * this.dr; inp.steer = clamp((pd - this.psi) * 3 + (need - this.dr * .86) / .62, -1, 1); inp.drift = !(Math.abs(kn) < .3 && (this.lvl > 0 || this.drT > .5) || over > .55 || this.lvl > 2 || a.k * this.dr < -.001); }
     if (this.trickW > 0 && Math.random() < .12) inp.driftP = true;
     // アイテムの使いどころ
-    if (this.items.length && this.roul <= 0) { if (this.holdT < dt * 2) a.use = 1.2 + Math.random() * 4.5; a.use -= dt; const it = this.items[0]; let ok = a.use <= 0;
+    if (this.items.length && this.roul <= 0) { if (this.holdT < dt * 2) a.use = (1.2 + Math.random() * 4.5) * R.cpu.use; a.use -= dt; const it = this.items[0]; let ok = a.use <= 0;
       if (ok) { const near = (lo, hi) => R.racers.some(o => o !== this && !o.done && o.prog - this.prog > lo && o.prog - this.prog < hi); if (it === 'trap') ok = near(-70, -4) || a.use < -8; if (it === 'shot') ok = near(5, 70) && Math.abs(a.k) < .006 || a.use < -8; if (it === 'homing' || it === 'fog' || it === 'bell') ok = this.rank > 1 || a.use < -8; if (it === 'boost' || it === 'triple') ok = Math.abs(a.k) < .007 || this.off; if (it === 'shield') ok = this.missT > 0 || a.use < -3; if (it === 'uni') ok = R.time > 12 && R.items.uniQuiet() && (this.rank > 1 || a.use < -7); if (R.time < 5) ok = false; }
       if (ok) { inp.itemP = true; a.use = 1 + Math.random() * 2; } }
   }
