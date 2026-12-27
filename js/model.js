@@ -46,7 +46,7 @@ export function toon(o = {}) {
   return m;
 }
 export function outline(w = .0042) {
-  return new THREE.ShaderMaterial({ side: THREE.BackSide, vertexColors: true, uniforms: { uW: { value: w }, uCol: { value: new THREE.Color(0x2a1838) }, uFade: { value: 1 } },
+  return new THREE.ShaderMaterial({ side: THREE.BackSide, vertexColors: true, uniforms: { uW: { value: w }, uCol: { value: new THREE.Color(0x2a1838) }, uFade: { value: 1 }, uA: { value: 1 } },
     vertexShader: `#include <common>
       #include <skinning_pars_vertex>
       attribute float aOut; uniform float uW; varying vec3 vC;
@@ -56,9 +56,9 @@ export function outline(w = .0042) {
         #include <skinning_vertex>
         vec4 mv = modelViewMatrix*vec4(transformed,1.); vec3 n = normalize(normalMatrix*objectNormal);
         mv.xyz += n*uW*aOut*clamp(-mv.z*.32,.55,4.5); gl_Position = projectionMatrix*mv; vC = vec3(color); }`,
-    fragmentShader: `varying vec3 vC; uniform vec3 uCol; uniform float uFade;
+    fragmentShader: `varying vec3 vC; uniform vec3 uCol; uniform float uFade,uA;
       float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
-      void main(){ if (uFade < .99 && h21(floor(gl_FragCoord.xy)) > uFade) discard; gl_FragColor = vec4(mix(uCol, vC*.32, .55),1.);
+      void main(){ if (uFade < .99 && h21(floor(gl_FragCoord.xy)) > uFade) discard; gl_FragColor = vec4(mix(uCol, vC*.32, .55),uA);
       #include <colorspace_fragment>
       }` });
 }
@@ -111,7 +111,7 @@ function wingMesh(col) { // 翼を持たないキャラには、光の翼をつ�
     p.push(.05, 0, 0, c * L * .55 - s * w, s * L * .55 + c * w, -.05, c * L * .55 + s * w, s * L * .55 - c * w, -.05, c * L, s * L, -.12); a.push(.15, .8, .8, .1); ix.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
   }
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('a', new THREE.Float32BufferAttribute(a, 1)); g.setIndex(ix);
-  return new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(col) } }, vertexShader: 'attribute float a; varying float v; void main(){ v=a; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying float v; uniform vec3 c; void main(){ gl_FragColor=vec4(mix(c,vec3(1.),.45+.4*v),.35+.6*v);\n#include <colorspace_fragment>\n }' }));
+  return new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(col) }, k: { value: 1 } }, vertexShader: 'attribute float a; varying float v; void main(){ v=a; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying float v; uniform vec3 c; uniform float k; void main(){ gl_FragColor=vec4(mix(c,vec3(1.),.45+.4*v),(.35+.6*v)*k);\n#include <colorspace_fragment>\n }' }));
 }
 
 const V = () => new THREE.Vector3(), Q0 = new THREE.Quaternion(), v1 = V(), v2 = V(), v3 = V(), sclV = V(), qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), ONE = V().set(1, 1, 1);

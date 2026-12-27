@@ -7,6 +7,7 @@ import { Q, seg, det } from './quality.js';
 import { Fx, SpeedLines, K, matAdd } from './fx.js';
 import { Racer, CLASSES, CPUS, DRCOL, SCALE, BASE } from './racer.js';
 import { Items, makeTrain } from './items.js';
+import { Recorder, Ghost } from './ghost.js';
 import { LANDS, marshmallow, chocoFall, pendulum, iceRing, PEND, PENDR, ICER } from './lands.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M4 = new THREE.Matrix4(), v1 = V(), v2 = V(), v3 = V(), qr = new THREE.Quaternion(), qy = new THREE.Quaternion(), AY = V(0, 1, 0), AZ = V(0, 0, 1);
 const FMAX = 260, FP = 5.2;
@@ -24,7 +25,7 @@ export class Race {
     this.racers = ids.map((id, i) => { const q = ros?.[i], r = new Racer(this, chars[id], i, q ? i === playerId : id === playerId); if (q) { r.own = q.own; r.remote = q.own !== this.net.pid; r.name = q.name; r.cpuLv = q.lv; if (!q.name) r.cpu = CPUS[q.lv]; } return r; }); this.human = this.racers.find(r => r.human);
     let n = 0; await Promise.all(this.racers.map(async r => { const me = r.human && (!this.app.mobile || Q.res > 2), d = await loadChar(r.ch.id); r.m = new CharModel(d, charLod(r.ch.id, me), r.ch.col2); r.m.root.scale.setScalar(SCALE); scene.add(r.m.root); r.q = new THREE.Quaternion(); r.tr = [this.fx.trail(r.ch.col, .34), this.fx.trail(r.ch.col, .34)]; onProg?.(++n / ids.length); }));
     if (ros) for (const r of this.racers) if (r.name && !r.human) this.plate(r);
-    this.racers.forEach((r, i) => { r.place(-7 - i * 5.2, this.ta ? 0 : (i % 2 ? 1 : -1) * 5, i % 4 < 2 ? -1.5 : 2); r.idx = i; }); if (this.ta) this.human.items = ['triple'];
+    this.racers.forEach((r, i) => { r.place(-7 - i * 5.2, this.ta ? 0 : (i % 2 ? 1 : -1) * 5, i % 4 < 2 ? -1.5 : 2); r.idx = i; }); if (this.ta) { this.human.items = ['triple']; this.rec = new Recorder(); const g = this.app.ghostData; this.ghost = await Ghost.load(g, g && chars[g.c], tr.L); if (this.ghost) scene.add(this.ghost.m.root); }
     this.lines = new SpeedLines(scene, [110, 190, 190, 240][Q.gfx]); this.shieldG = new THREE.SphereGeometry(2.5, 24, 16); for (const r of this.racers) { r.bub = new THREE.Mesh(this.shieldG, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c: { value: new THREE.Color('#a8ecff') } }, vertexShader: 'varying vec3 n,v; void main(){ vec4 m=modelViewMatrix*vec4(position,1.); n=normalize(normalMatrix*normal); v=normalize(-m.xyz); gl_Position=projectionMatrix*m; }', fragmentShader: 'varying vec3 n,v; uniform vec3 c; void main(){ float f=1.-abs(dot(n,v)); gl_FragColor=vec4(c+f*.3,.08+pow(f,2.2)*.85); }' })); r.bub.visible = false; scene.add(r.bub); r.ice = new THREE.Mesh(new THREE.IcosahedronGeometry(2.3, 0), matAdd(0xbfe8ff, .4)); r.ice.visible = false; scene.add(r.ice); }
     this.dot = new THREE.Mesh(new THREE.RingGeometry(.75, 1.25, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .75, depthWrite: false, side: THREE.DoubleSide, fog: false })); this.dot.renderOrder = 3; scene.add(this.dot);
     if (Q.res > 2) this.lod(); this.shadows(); this.state = 'intro'; this.introT = 0; this.updateRanks(); for (const r of this.racers) this.visual(r, .016);
@@ -148,7 +149,7 @@ export class Race {
     // 走者
     for (const r of this.racers) { if (r.remote) { r.follow(dt); continue; } const I = r.inp ||= { steer: 0, pitch: 0, drift: false }; if (r.human && !r.done && !this.app.auto && !this.app.bot) Object.assign(I, input); else if (this.state !== 'intro') r.think(dt, I); if (this.state === 'count' || go) r.update(dt, I); if (go && !r.done && r.prog >= this.laps * tr.L) { r.done = true; r.time = this.time; this.net?.send('fin', { i: r.idx, time: r.time }); this.updateRanks(); this.on('finish', r); } }
     if (go) { this.collide(); this.slip(dt); this.updateRanks(); this.items.update(dt); if (this.stopT > 0) this.stopT -= dt; }
-    for (const r of this.racers) this.visual(r, dt); this.fx.update(dt); this.camera(dt, input); this.signs();
+    for (const r of this.racers) this.visual(r, dt); this.fx.update(dt); this.camera(dt, input); this.signs(); if (this.rec && go) this.rec.step(this.time, this.human); this.ghost?.update(dt, this);
   }
   signs() { // 近道の矢印を、今のカメラから見て門の方へ向ける
     const cam = this.cam; for (const c of this.track.cuts) { v1.copy(c.gate).applyMatrix4(cam.matrixWorldInverse); const on = v1.z < -4 && v1.z > -420, gx = v1.x / -v1.z, gy = v1.y / -v1.z; for (const m of c.signs) { v2.copy(m.position).applyMatrix4(cam.matrixWorldInverse); m.visible = on && v2.z < -7 && v2.z > v1.z; if (m.visible) m.quaternion.copy(cam.quaternion).multiply(qy.setFromAxisAngle(AZ, Math.atan2(gy - v2.y / -v2.z, gx - v2.x / -v2.z) - Math.PI / 2)); } }
@@ -183,5 +184,5 @@ export class Race {
     const L = this.lines; L.m.position.copy(cam.position); L.m.quaternion.copy(cam.quaternion); L.u.d.value += (go ? r.v : 0) * dt; L.u.k.value = damp(L.u.k.value, go ? clamp((sp - .8) * .75 + (boost ? .45 : 0), 0, 1) : 0, 6, dt); L.u.len.value = 3 + sp * 6; L.m.visible = go && !c.back;
     this.dot.visible = !r.done && !r.out && !(r.resc > 0) && this.state !== 'intro'; this.track.pos(r.s, r.x, -f.h - .9 + (r.x / f.w) ** 2 * 1.6, this.dot.position); this.dot.quaternion.setFromUnitVectors(AY, f.u); this.dot.scale.setScalar(clamp(1.3 - (r.y + f.h) / f.h * .3, .6, 1.4));
   }
-  dispose() { for (const r of this.racers || []) { r.m?.dispose(); if (r.plate) { r.plate.material.map.dispose(); r.plate.material.dispose(); } } this.scene.traverse(o => { if (o.isSkinnedMesh) return; o.geometry && !o.geometry.userData.keep && o.geometry.attributes.uv && o.parent?.isBone ? 0 : o.isMesh && !o.parent?.isBone && o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
+  dispose() { this.ghost?.dispose(); for (const r of this.racers || []) { r.m?.dispose(); if (r.plate) { r.plate.material.map.dispose(); r.plate.material.dispose(); } } this.scene.traverse(o => { if (o.isSkinnedMesh) return; o.geometry && !o.geometry.userData.keep && o.geometry.attributes.uv && o.parent?.isBone ? 0 : o.isMesh && !o.parent?.isBone && o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
 }
