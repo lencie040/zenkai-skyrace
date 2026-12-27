@@ -1,0 +1,105 @@
+// 画面の流れ：タイトル → キャラ選択 → コース選択 → レース → 結果
+import * as THREE from 'three';
+import { CHARS, CHAR, STAT_NAMES, ITEMS, ICON } from './chars.js';
+import { STAGES } from './stages.js';
+import { Track } from './track.js';
+import { Race } from './race.js';
+import { CLASSES, BASE } from './racer.js';
+import { CharModel, loadChar, TOON } from './model.js';
+import { Hud, fmt } from './hud.js';
+import { Input } from './input.js';
+import { Audio } from './audio.js';
+const $ = s => document.querySelector(s), ui = $('#ui'), KEY = 'zenkai-skyrace', PTS = [15, 12, 10, 8, 6, 4, 2, 1];
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+class App {
+  constructor() {
+    this.save = Object.assign({ char: 1, stage: 0, lv: 1, assist: 1.1, inv: false, vol: .7, flash: true, best: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } })());
+    this.mobile = matchMedia('(pointer:coarse)').matches; this.touch = this.mobile || new URLSearchParams(location.search).has('touch'); document.body.classList.toggle('touch', this.touch); this.audio = new Audio(this.save); this.hud = new Hud(this); this.input = new Input(this); this.screen = 'boot'; this.race = null; this.paused = false; this.auto = false; this.pr = Math.min(devicePixelRatio || 1, this.mobile ? 1.5 : 2); this.ft = 16;
+    const r = this.r = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: true, powerPreference: 'high-performance' }); r.outputColorSpace = THREE.SRGBColorSpace; this.resize(); addEventListener('resize', () => this.resize());
+    this.input.bindTouch($('#touch')); $('#tpause').onclick = () => this.pause(); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.screen === 'race' && !this.paused && !this.auto) this.pause(); this.audio.ctx?.suspend(); } else this.audio.ctx?.resume(); });
+    ui.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { this.audio.init(); this.audio.play(b.classList.contains('a') ? 'ok' : 'ui'); } });
+    let l = performance.now(); const f = t => { requestAnimationFrame(f); const dt = Math.min(.05, (t - l) / 1000); l = t; this.frame(dt); }; requestAnimationFrame(f);
+  }
+  store() { try { localStorage.setItem(KEY, JSON.stringify(this.save)); } catch { } }
+  resize() { const w = innerWidth, h = innerHeight; this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false); this.hpx = h * this.pr; for (const c of [this.race?.cam, this.show?.cam]) if (c) { c.aspect = w / h; c.updateProjectionMatrix(); } this.race?.fx?.resize(this.hpx, this.race.cam.fov); }
+  frame(dt) {
+    if (dt > 0 && this.screen === 'race' && !document.hidden) { this.ft += (dt * 1000 - this.ft) * .03; if (this.ft > 21 && this.pr > .8 && (this.slowT = (this.slowT || 0) + dt) > 2) { this.pr *= .85; this.slowT = 0; this.ft = 16; this.resize(); } else if (this.ft < 20) this.slowT = 0; }
+    this.step(dt); this.draw();
+  }
+  step(dt) {
+    const R = this.race, inp = this.input.read(); if (R && R.state !== 'load' && !this.paused && (this.auto ? this.screen !== 'select' : this.screen === 'race' || this.screen === 'result')) { const n = dt > .024 ? 2 : 1; for (let i = 0; i < n; i++) { R.update(dt / n, inp); inp.driftP = inp.itemP = false; } if (!this.auto) { this.hud.update(dt); const h = R.human; this.audio.engine(Math.min(1.6, h.v / BASE), h.dr, R.state === 'race' && !h.done); if (R.state === 'race' && h.done && this.screen === 'race' && (this.endT -= dt) < 0) this.results(); } } else this.audio.engine(0, 0, false);
+    if (this.show && this.screen === 'select') this.turn(dt);
+  }
+  draw() { if (this.screen === 'select' && this.show) this.r.render(this.show.scene, this.show.cam); else if (this.race && this.race.state !== 'load') this.r.render(this.race.scene, this.race.cam); }
+  onKey(e) { if (e.code === 'Escape' || e.code === 'KeyP') { if (this.screen === 'race') this.pause(); } }
+
+  // ---- 画面 ----
+  html(h, c) { ui.innerHTML = `<div class="${c}">${h}</div>`; $('#touch').hidden = true; return ui.firstChild; }
+  on(m) { for (const k in m) ui.querySelectorAll(`[data-a="${k}"]`).forEach(b => b.onclick = () => m[k](b)); }
+  async title() {
+    this.screen = 'title'; this.gp = null; this.hud.show(false); this.paused = false; this.html(`<h1>全界<br>スカイ<em>レース</em></h1><p>飛べるなら、空がぜんぶコースになる。</p><div class="m"><button class="big a" data-a="gp">グランプリ</button><button class="big" data-a="one">1レース</button><button class="big" data-a="how">あそびかた</button><button class="big" data-a="set">設定</button></div><span class="ver">Ver.0.1　登場キャラクター：天鳥界図鑑</span>`, 'scr title');
+    this.on({ gp: () => { this.mode = 'gp'; this.select(); }, one: () => { this.mode = 'one'; this.select(); }, how: () => this.how(), set: () => this.settings() }); ui.querySelector('.a').focus({ preventScroll: true }); this.audio.music(0, 118);
+    if (!this.race || !this.auto) { this.auto = true; const q = Math.floor(Math.random() * 3), ids = CHARS.map(c => c.id).sort(() => Math.random() - .5).slice(0, 4); const R = await this.make(STAGES[q], 1, ids, ids[0]); if (R && this.auto) { R.introT = 9; R.state = 'race'; R.human.boost(1); } }
+  }
+  async make(def, lv, ids, me, onP) {
+    const tk = this.tk = {}; const old = this.race; this.race = null; old?.dispose(); const R = new Race(this, def, lv); try { await R.build(ids, me, CHAR, onP); } catch (e) { console.error(e); if (this.tk === tk) this.fail(e); return null; } if (this.tk !== tk) { R.dispose(); return null; } this.race = R; R.cam.aspect = innerWidth / innerHeight; R.cam.updateProjectionMatrix(); R.fx.resize(this.hpx, R.cam.fov); return R;
+  }
+  fail(e) { this.html(`<div class="box"><h2>読みこめませんでした</h2><p>通信の状態をたしかめて、もう一度お試しください。</p><div class="row"><button class="big a" data-a="t">タイトルへ</button></div></div>`, 'veil'); this.on({ t: () => { this.auto = false; this.title(); } }); }
+
+  select() {
+    this.screen = 'select'; this.html(`<div class="hd"><button class="bk" data-a="b">もどる</button><h2>キャラクターを選ぼう</h2></div><div class="roster">${CHARS.map(c => `<button class="rc" data-a="c" data-id="${c.id}" style="--c:${c.col}" aria-pressed="false" aria-label="${c.title} ${c.name}"><img src="assets/icon/${c.id}.webp" alt=""></button>`).join('')}</div><div class="info"></div>`, 'scr sel'); this.on({ b: () => { this.title(); }, c: b => this.pick(+b.dataset.id) });
+    if (!this.show) { const s = new THREE.Scene(), sun = new THREE.DirectionalLight('#fff3dc', 3.1); sun.position.set(-2, 5, 6); s.add(sun, new THREE.HemisphereLight('#e6f0ff', '#b9b0e0', 1.9)); s.background = new THREE.Color('#8fd0ff'); const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, .1, 50), d = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.12, .1, 48), new THREE.MeshBasicMaterial({ color: '#ffffff' })); d.position.y = -.1; s.add(d); const d2 = new THREE.Mesh(new THREE.CylinderGeometry(1.16, 1.2, .08, 48), new THREE.MeshBasicMaterial({ color: '#ffd34d' })); d2.position.y = -.17; s.add(d2); this.show = { scene: s, cam, a: 0, d2, sun: V(-2, 5, 6).normalize() }; }
+    this.pick(this.save.char);
+  }
+  async pick(id) {
+    const c = CHAR[id] || CHARS[0]; this.save.char = c.id; this.store(); ui.querySelectorAll('.rc').forEach(b => b.setAttribute('aria-pressed', +b.dataset.id === c.id)); const I = ui.querySelector('.info'); if (!I) return; I.style.setProperty('--c', c.col);
+    I.innerHTML = `<div class="nm"><small>${c.title}</small><b>${c.name}</b><span class="el">${[...c.el].map(e => `<img src="assets/el/${e}.svg" alt="">`).join('')}</span></div><p>${c.style}</p><div class="st">${STAT_NAMES.map((n, i) => `<span>${n}</span><i style="--v:${c.st[i]}"></i>`).join('')}</div><div class="uni"><span class="ic"><img src="assets/icon/${c.id}.webp" alt=""></span><b>${c.uni.name}</b><span>${c.uni.desc}</span></div><div class="pl">${c.pool.map(i => `<span title="${ITEMS[i].name}">${ICON[i]}</span>`).join('')}</div><button class="big a" data-a="go">これで飛ぶ</button>`; this.on({ go: () => this.stage() });
+    const S = this.show; S.want = c.id; S.d2.material.color.set(c.col); S.scene.background.set(c.col).lerp(new THREE.Color('#ffffff'), .55); try { const d = await loadChar(c.id); if (S.want !== c.id) return; S.m?.dispose(); S.m = new CharModel(d, 0, c.col2); S.scene.add(S.m.root); S.t = 0; } catch (e) { console.error(e); }
+  }
+  turn(dt) { const S = this.show, A = innerWidth / innerHeight, m = S.m, moc = m?.kind === 'mochi'; S.a += dt * .55; TOON.uTime.value += dt; const h = moc ? .95 : 1.75; S.cam.position.set(0, h * .62, h * (A < 1.4 ? 4.6 : 4)); S.cam.lookAt(0, h * .32, 0); S.cam.setViewOffset(innerWidth, innerHeight, innerWidth * .22, 0, innerWidth, innerHeight); S.cam.updateMatrixWorld(); TOON.uSunV.value.copy(S.sun).transformDirection(S.cam.matrixWorldInverse); if (m) { S.t += dt; m.root.rotation.y = Math.sin(S.a) * .75; m.root.position.y = .1 + .05 * Math.sin(S.a * 3); m.update(dt, { w: { [S.t < 1.1 ? 'cheer' : 'hover']: 1 }, speed: .08, steer: 0, flap: 5, amp: .3, face: S.t < 1.1 ? 'happy' : null }); } }
+
+  path(def) { const t = new Track(def), P = t.P; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of P) { a = Math.min(a, -p.x); b = Math.max(b, -p.x); c = Math.min(c, -p.z); d = Math.max(d, -p.z); } const m = 60; return `<svg viewBox="${a - m} ${c - m} ${b - a + m * 2} ${d - c + m * 2}"><path d="M${P.filter((_, i) => i % 3 === 0).map(p => `${-p.x | 0} ${-p.z | 0}`).join('L')}Z" fill="none" stroke="#1c2350" stroke-width="44" stroke-linejoin="round"/><path d="M${P.filter((_, i) => i % 3 === 0).map(p => `${-p.x | 0} ${-p.z | 0}`).join('L')}Z" fill="none" stroke="#fff" stroke-width="24" stroke-linejoin="round"/></svg>`; }
+  stage() {
+    const gp = this.mode === 'gp', lvb = `<div class="seg"><span>速さ</span>${CLASSES.map((c, i) => `<button data-a="lv" data-i="${i}" aria-pressed="${i === this.save.lv}">${c.name}</button>`).join('')}</div>`; if (gp) { this.screen = 'title'; } this.screen = 'stage';
+    this.html(`<div class="hd"><button class="bk" data-a="b">もどる</button><h2>${gp ? 'グランプリ：3コースを続けて飛ぶ' : 'コースを選ぼう'}</h2></div><div class="cards" style="grid-template-columns:repeat(3,1fr)">${STAGES.map((s, i) => `<button class="sc" data-a="s" data-i="${i}" ${gp ? '' : `aria-pressed="${i === this.save.stage}"`} style="--a:${s.th.sky[0]};--b:${s.th.sky[1]};--d:${s.th.sky[2]}"><b>${gp ? `${i + 1}. ` : ''}${s.name}</b><small>${s.sub}</small>${this.path(s)}<small>しかけ「${s.gim}」<br>${s.gimText}</small><small>${this.save.best[s.id + this.save.lv] ? 'ベスト ' + fmt(this.save.best[s.id + this.save.lv]) : 'まだ記録なし'}</small></button>`).join('')}</div><div class="opt">${lvb}<button class="big a" data-a="go">スタート</button></div>`, 'scr stg');
+    this.on({ b: () => this.select(), lv: b => { this.save.lv = +b.dataset.i; this.store(); this.stage(); }, s: b => { if (gp) return; this.save.stage = +b.dataset.i; this.store(); ui.querySelectorAll('.sc').forEach(q => q.setAttribute('aria-pressed', q === b)); }, go: () => { const me = this.save.char, riv = CHARS.map(c => c.id).filter(i => i !== me).sort(() => Math.random() - .5).slice(0, 7); this.gp = gp ? { i: 0, riv, pt: Object.fromEntries([me, ...riv].map(i => [i, 0])) } : null; this.riv = riv; this.start(gp ? 0 : this.save.stage); } });
+  }
+  async start(i) {
+    this.auto = false; this.paused = false; this.stageI = i; const def = STAGES[i], me = this.save.char; this.screen = 'load'; this.hud.show(false); this.html(`<b>${def.name}</b><span>${def.sub}</span><span>しかけ「${def.gim}」：${def.gimText}</span><i></i>`, 'load'); this.audio.music(null); await new Promise(r => setTimeout(r, 60));
+    const ids = [...this.riv]; ids.splice(this.gp && this.gp.i ? 7 : 5, 0, me); const bar = ui.querySelector('i'), R = await this.make(def, this.save.lv, ids, me, k => bar.style.setProperty('--v', k)); if (!R) return; try { this.r.compile(R.scene, R.cam); } catch { } this.screen = 'race'; this.endT = 3.2; ui.innerHTML = ''; $('#touch').hidden = !this.touch; this.hud.start(R); this.hud.show(true); this.hud.msg(def.name); this.audio.music(def.song, def.bpm); this.input.pr.clear();
+  }
+  pause() {
+    if (this.screen !== 'race' || this.race?.human.done) return; if (this.paused) { this.paused = false; ui.innerHTML = ''; $('#touch').hidden = !this.touch; return; } this.paused = true; this.html(`<div class="box" style="width:min(92vw,26em)"><h2>一時停止</h2><button class="big a" data-a="r">続ける</button><button class="big" data-a="a">はじめから</button><button class="big" data-a="s">設定</button><button class="big" data-a="t">タイトルへ</button></div>`, 'veil'); this.on({ r: () => this.pause(), a: () => this.start(this.stageI), s: () => this.settings(true), t: () => this.title() }); if (this.touch) $('#touch').hidden = true;
+  }
+  results() {
+    const R = this.race, me = R.human; this.screen = 'result'; this.hud.show(false); const L = R.order.map(r => { if (!r.done) { const left = R.laps * R.track.L - r.prog; r.est = R.time + left / (r.top * 1.02); } return r; }); const T = r => r.done ? r.time : r.est; L.sort((a, b) => T(a) - T(b)); const k = R.def.id + R.lv, nb = !this.save.best[k] || me.time < this.save.best[k]; if (nb) { this.save.best[k] = me.time; this.store(); } const rank = L.indexOf(me); if (this.gp) L.forEach((r, i) => this.gp.pt[r.ch.id] += PTS[i]);
+    const last = this.gp && this.gp.i >= 2, row = (id, i, a, b) => `<li class="${id === me.ch.id ? 'me' : ''}" style="--c:${CHAR[id].col}"><b>${i + 1}</b><img src="assets/icon/${id}.webp" alt=""><span>${CHAR[id].name}<small> ${CHAR[id].title}</small></span><span>${a}</span><span>${b}</span></li>`;
+    this.html(`<div class="res"><h2>${rank ? `${rank + 1}位でゴール` : '1位でゴール！'}</h2>${nb ? '<p>ベストタイム更新！</p>' : ''}<ol>${L.map((r, i) => row(r.ch.id, i, fmt(T(r)), this.gp ? `+${PTS[i]}` : '')).join('')}</ol><div class="row">${this.gp ? `<button class="big a" data-a="n">${last ? '総合結果へ' : '順位表を見る'}</button>` : `<button class="big a" data-a="a">もう一度</button><button class="big" data-a="s">コース選択</button><button class="big" data-a="t">タイトルへ</button>`}</div></div>`, 'scr');
+    this.on({ a: () => this.start(this.stageI), s: () => this.stage(), t: () => this.title(), n: () => { const O = Object.entries(this.gp.pt).sort((a, b) => b[1] - a[1]), p = O.findIndex(o => +o[0] === me.ch.id); this.html(`<div class="res"><h2>${last ? p ? `総合 ${p + 1}位` : '総合優勝！' : `総合順位（${this.gp.i + 1}/3）`}</h2><ol>${O.map(([id, v], i) => row(+id, i, '', v + '点')).join('')}</ol><div class="row"><button class="big a" data-a="x">${last ? 'タイトルへ' : '次のコースへ'}</button></div></div>`, 'scr'); if (last && !p) this.audio.play('finish'); this.on({ x: () => { if (last) this.title(); else { this.gp.i++; this.start(this.gp.i); } } }); ui.querySelector('.a').focus({ preventScroll: true }); } }); ui.querySelector('.a').focus({ preventScroll: true });
+  }
+  how() {
+    this.html(`<div class="box"><h2>あそびかた</h2><p>前へは自動で飛びます。上下左右に動いて、風の道のなかを3周しよう。</p><div class="keys">
+      <span><kbd>← →</kbd><kbd>A D</kbd></span><span>曲がる</span><span><kbd>↑ ↓</kbd><kbd>W S</kbd></span><span>上がる・下がる</span><span><kbd>Space</kbd><kbd>Shift</kbd></span><span>曲がりながら押し続けてドリフト。青、橙、紫とたまり、離すとターボ</span><span><kbd>E</kbd><kbd>Z</kbd><kbd>Enter</kbd></span><span>アイテムを使う（後ろを見ながらだと後ろへ）</span><span><kbd>Q</kbd><kbd>C</kbd></span><span>後ろを見る</span><span><kbd>Esc</kbd><kbd>P</kbd></span><span>一時停止</span></div>
+      <p>ゲームパッドとタッチでも遊べます。カウントが「1」のときにドリフトボタンを押したままにするとロケットスタート。ピンクの輪をくぐった瞬間にドリフトボタンでトリック加速。前の相手の真後ろにつくと、風よけで加速します。羽は10枚まで集めるほど速くなります。</p>
+      <div class="itl">${Object.entries(ITEMS).map(([k, i]) => `<div>${ICON[k]}<span>${i.name}<br>${i.desc}</span></div>`).join('')}</div><p>このほかに、キャラクターごとの固有アイテムが1つあります。</p><div class="row"><button class="big a" data-a="b">もどる</button></div></div>`, 'veil'); this.on({ b: () => this.title() });
+  }
+  settings(inRace) {
+    const s = this.save, seg = (k, L) => `<div class="seg">${L.map(([v, n]) => `<button data-a="v" data-k="${k}" data-v='${JSON.stringify(v)}' aria-pressed="${s[k] === v}">${n}</button>`).join('')}</div>`;
+    this.html(`<div class="box"><h2>設定</h2><div class="row"><span>ハンドルアシスト</span>${seg('assist', [[0, 'なし'], [1.1, 'ふつう'], [2.6, '強い']])}</div><div class="row"><span>上下の操作</span>${seg('inv', [[false, '上で上昇'], [true, '上で下降']])}</div><div class="row"><span>音量</span>${seg('vol', [[0, 'なし'], [.35, '小'], [.7, '中'], [1, '大']])}</div><div class="row"><span>画面の光と集中線</span>${seg('flash', [[true, 'あり'], [false, 'ひかえめ']])}</div><div class="row"><button class="big a" data-a="b">もどる</button></div></div>`, 'veil');
+    this.on({ v: b => { s[b.dataset.k] = JSON.parse(b.dataset.v); this.store(); this.audio.setVol(s.vol); if (this.race) this.race.assist = s.assist; this.settings(inRace); }, b: () => { if (inRace) { this.paused = false; this.pause(); } else this.title(); } });
+  }
+  // ---- レースのできごと ----
+  onRace(t, r, a, b) {
+    if (this.auto) return; const h = this.hud, S = this.audio, me = r?.human, R = this.race, snd = n => me ? S.play(n) : R.sound(n, r.s);
+    switch (t) {
+      case 'boost': if (me && R.state === 'race') S.play('boost'); break; case 'dash': snd('dash'); break; case 'mini': if (me) S.play('mini'); break; case 'drift': if (me) S.play('drift'); break; case 'charge': if (me) S.play('ch' + a); break;
+      case 'feather': S.play('feather'); break; case 'box': if (me) S.play('box'); break; case 'got': if (me) S.play('got'); break; case 'use': if (a !== 'uni') snd('use'); break;
+      case 'uni': h.feed(r, `「${r.ch.uni.name}」！`, true); S.play('uni'); if (me) h.cut(r); break; case 'hit': snd('hit'); if (me) { R.trauma = .8; if (a?.ch) h.feed(a, 'に当てられた！'); } else if (a?.human) h.feed(r, 'に当てた！'); break;
+      case 'guard': snd('guard'); if (me) h.msg('ふせいだ！'); break; case 'reflect': snd('guard'); break; case 'bump': snd('bump'); if (me) R.trauma = Math.max(R.trauma, a ? .6 : .35); break; case 'knock': S.play('bump'); break; case 'trick': snd('trick'); if (me) h.msg('トリック！'); break; case 'slip': if (me) { S.play('slip'); h.msg('スリップストリーム！'); } break; case 'gust': if (me) { S.play('boost'); h.msg('すり抜け突風！'); } break; case 'heat': if (me) h.msg('熱風にのった！'); break; case 'rocket': h.msg('ロケットスタート！'); break; case 'stall': S.play('stall'); h.msg('早すぎた…'); break; case 'wind': if (me) S.play('slip'); break;
+      case 'rewind': snd('rewind'); if (me) h.msg('時間が巻き戻る…！'); break; case 'freeze': snd('freeze'); if (me) h.msg('時が止まった！'); break; case 'swap': if (a.human) h.msg(`${r.ch.name}と入れ替わった！`); break; case 'drop': if (a.human) h.msg('上から落ちてくる！'); break;
+      case 'lap': if (me && a <= R.laps) { if (a === R.laps) { h.msg('ファイナルラップ！'); S.play('final'); S.fast = 1.12; } else { h.msg(`${a}周目`); S.play('lap'); } } break; case 'finish': if (me) { S.play('finish'); S.music(null); h.msg(r.rank === 1 ? '1位でゴール！' : `${r.rank}位でゴール`); } break;
+    }
+  }
+}
+const app = window.__app = new App(); app.title();
