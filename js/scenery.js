@@ -1,7 +1,7 @@
 // 空・海・浮島などの背景
 import * as THREE from 'three';
 import { toon } from './model.js';
-import { FXU, mod } from './track.js';
+import { FXU, mod, CR } from './track.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 export function merge(parts) { // [geometry, color, matrix?]
@@ -35,7 +35,7 @@ export function clouds(tr, th, n, R) {
 }
 export function scenery(scene, def, tr) {
   const R = rng(def.id.length * 7919 + 31), th = def.th, id = def.id; scene.add(sky(th), sea(th, id === 'forge'));
-  const clear = (p, r) => { for (let i = 0; i < tr.N; i += 5) { const q = tr.P[i], d = r + tr.W[i] + 9; if ((q.x - p.x) ** 2 + (q.z - p.z) ** 2 + ((q.y - p.y) * (q.y > p.y ? .9 : .55)) ** 2 < d * d) return false; } return true; };
+  const clear = (p, r) => { for (const c of tr.cuts) { const q = p.clone().sub(c.A), k = Math.min(c.len, Math.max(0, q.dot(c.d))); if (q.addScaledVector(c.d, -k).length() < r * 1.5 + CR + 8) return false; } for (let i = 0; i < tr.N; i += 5) { const q = tr.P[i], d = r + tr.W[i] + 9; if ((q.x - p.x) ** 2 + (q.z - p.z) ** 2 + ((q.y - p.y) * (q.y > p.y ? .9 : .55)) ** 2 < d * d) return false; } return true; };
   const kinds = []; const T = (h, c1, c2, sh = 0) => [[new THREE.CylinderGeometry(.22, .34, h * .5, 6), c1, M(0, h * .25, 0)], ...(sh ? [0, 1, 2].map(i => [new THREE.ConeGeometry(1.5 - i * .35, 1.7, 8), c2, M(0, h * .5 + i * .95, 0)]) : [[new THREE.IcosahedronGeometry(1.35, 1), c2, M(0, h * .75, 0)], [new THREE.IcosahedronGeometry(.9, 1), c2, M(.8, h * .6, .3)]])];
   const put = (list, x, y, z, s, ry = 0) => list.map(([g, c, m]) => [g, c, M(x, y, z, s, s, s, ry).multiply(m || new THREE.Matrix4())]);
   if (id === 'grass') {

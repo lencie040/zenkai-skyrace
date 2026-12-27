@@ -43,7 +43,7 @@ html,body{height:100%;overflow:hidden;background:var(--navy);color:var(--navy);f
 #cut{position:absolute;left:25%;right:19%;top:calc(var(--u)*.6);height:calc(var(--u)*9.4);overflow:hidden;opacity:0;clip-path:polygon(3% 8%,100% 0,97% 92%,0 100%);background:linear-gradient(100deg,var(--c),var(--c2));color:#fff}
 #cut.on{animation:cu 1.7s both}#cut img{position:absolute;right:5%;top:-6%;height:215%}#cut img.a11{top:-62%}#cut div{position:absolute;left:9%;top:50%;transform:translateY(-50%)}#cut small{font-size:1em;display:block}#cut strong{font:400 2.7em/1.2 var(--dela);-webkit-text-stroke:.1em var(--navy);paint-order:stroke fill}
 @keyframes cu{0%{opacity:0;transform:translateX(-40%)}14%,84%{opacity:1;transform:none}100%{opacity:0;transform:translateX(40%)}}
-#wrong{position:absolute;left:0;right:0;bottom:24%;text-align:center}#wrong.on::before{content:"風の道から外れています";background:#1c2350cc;padding:.25em 1.4em}
+#wrong{position:absolute;left:0;right:0;bottom:24%;text-align:center}#wrong.on::before{content:"失速中！ 加速して抜けよう";background:#1c2350cc;padding:.25em 1.4em}
 /* ---- タッチ ---- */
 #touch{pointer-events:none}#touch>*{pointer-events:auto;position:absolute;touch-action:none}
 .tpad{left:calc(3vw + env(safe-area-inset-left));bottom:5vh;width:min(42vh,30vw);aspect-ratio:1;border-radius:50%;background:#ffffff26;border:3px solid #ffffff80}.tpad i{position:absolute;inset:30%;border-radius:50%;background:#ffffffc8}
@@ -89,3 +89,7 @@ body.touch #feed{right:calc(var(--u)*16 + env(safe-area-inset-right));top:calc(v
 .info .big{position:sticky;bottom:0}
 @media (max-height:520px){.info{top:calc(var(--u)*1.4);bottom:calc(var(--u)*1.4);gap:.25em!important;padding-top:calc(var(--u)*.8)!important;padding-bottom:calc(var(--u)*.8)!important}.info .big.a{font-size:1.4em!important}.pl svg{width:2.2em!important;height:2.2em!important}.sel .roster{width:42%}}
 .segs{display:grid;gap:.45em}.segs .seg>span{min-width:3em;-webkit-text-stroke:.22em var(--navy);paint-order:stroke fill;text-shadow:none}
+.fe.rdy::after{content:"F";font-size:.85em;background:var(--gold);color:var(--navy);padding:0 .5em;border-radius:.25em;text-shadow:none}body.touch .fe.rdy::after{content:none}
+.tb.dash{right:calc(4vw + min(30vh,18vw) + env(safe-area-inset-right));bottom:calc(7vh + min(22vh,13vw));width:min(16vh,10vw);background:#fff1b8e0}.tb.swap{right:calc(5vw + min(30vh,18vw) + min(22vh,13vw) + env(safe-area-inset-right));bottom:5vh;width:min(15vh,9vw)}.tb.dash:disabled{opacity:.4}
+.pl{flex-wrap:wrap}
+.tb.dash{font-size:.78em;white-space:nowrap}

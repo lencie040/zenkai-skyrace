@@ -28,7 +28,7 @@ class App {
     this.step(dt); this.draw();
   }
   step(dt) {
-    const R = this.race, inp = this.input.read(); if (R && R.state !== 'load' && !this.paused && (this.auto ? this.screen !== 'select' : this.screen === 'race' || this.screen === 'result')) { const n = dt > .024 ? 2 : 1; for (let i = 0; i < n; i++) { R.update(dt / n, inp); inp.driftP = inp.itemP = false; } if (!this.auto) { this.hud.update(dt); const h = R.human; this.audio.engine(Math.min(1.6, h.v / BASE), h.dr, R.state === 'race' && !h.done); if (R.state === 'race' && h.done && this.screen === 'race' && (this.endT -= dt) < 0) this.results(); } } else this.audio.engine(0, 0, false);
+    const R = this.race, inp = this.input.read(); if (R && R.state !== 'load' && !this.paused && (this.auto ? this.screen !== 'select' : this.screen === 'race' || this.screen === 'result')) { const n = dt > .024 ? 2 : 1; for (let i = 0; i < n; i++) { R.update(dt / n, inp); inp.driftP = inp.itemP = inp.swapP = inp.dashP = false; } if (!this.auto) { this.hud.update(dt); const h = R.human; this.audio.engine(Math.min(1.6, h.v / BASE), h.dr, R.state === 'race' && !h.done); if (R.state === 'race' && h.done && this.screen === 'race' && (this.endT -= dt) < 0) this.results(); } } else this.audio.engine(0, 0, false);
     if (this.show && this.screen === 'select') this.turn(dt);
   }
   draw() { if (this.screen === 'select' && this.show) this.r.render(this.show.scene, this.show.cam); else if (this.race && this.race.state !== 'load') this.r.render(this.race.scene, this.race.cam); }
@@ -38,7 +38,7 @@ class App {
   html(h, c) { ui.innerHTML = `<div class="${c}">${h}</div>`; $('#touch').hidden = true; return ui.firstChild; }
   on(m) { for (const k in m) ui.querySelectorAll(`[data-a="${k}"]`).forEach(b => b.onclick = () => m[k](b)); }
   async title() {
-    this.screen = 'title'; this.gp = null; this.hud.show(false); this.paused = false; this.html(`<h1>全界<br>スカイ<em>レース</em></h1><p>飛べるなら、空がぜんぶコースになる。</p><div class="m"><button class="big a" data-a="gp">グランプリ</button><button class="big" data-a="one">1レース</button><button class="big" data-a="how">あそびかた</button><button class="big" data-a="set">設定</button></div><span class="ver">Ver.0.1　登場キャラクター：天鳥界図鑑</span>`, 'scr title');
+    this.screen = 'title'; this.gp = null; this.hud.show(false); this.paused = false; this.html(`<h1>全界<br>スカイ<em>レース</em></h1><p>飛べるなら、空がぜんぶコースになる。</p><div class="m"><button class="big a" data-a="gp">グランプリ</button><button class="big" data-a="one">1レース</button><button class="big" data-a="how">あそびかた</button><button class="big" data-a="set">設定</button></div><span class="ver">Ver.0.2　登場キャラクター：天鳥界図鑑</span>`, 'scr title');
     this.on({ gp: () => { this.mode = 'gp'; this.select(); }, one: () => { this.mode = 'one'; this.select(); }, how: () => this.how(), set: () => this.settings() }); ui.querySelector('.a').focus({ preventScroll: true }); this.audio.music(0, 118);
     if (!this.race || !this.auto) { this.auto = true; const q = Math.floor(Math.random() * 3), ids = CHARS.map(c => c.id).sort(() => Math.random() - .5).slice(0, 4); const R = await this.make(STAGES[q], 1, ids, ids[0]); if (R && this.auto) { R.introT = 9; R.state = 'race'; R.human.boost(1); } }
   }
@@ -80,8 +80,8 @@ class App {
   }
   how() {
     this.html(`<div class="box"><h2>あそびかた</h2><p>前へは自動で飛びます。上下左右に動いて、風の道のなかを3周しよう。</p><div class="keys">
-      <span><kbd>← →</kbd><kbd>A D</kbd></span><span>曲がる</span><span><kbd>↑ ↓</kbd><kbd>W S</kbd></span><span>上がる・下がる</span><span><kbd>Space</kbd><kbd>Shift</kbd></span><span>曲がりながら押し続けてドリフト。青、橙、紫とたまり、離すとターボ</span><span><kbd>E</kbd><kbd>Z</kbd><kbd>Enter</kbd></span><span>アイテムを使う（後ろを見ながらだと後ろへ）</span><span><kbd>Q</kbd><kbd>C</kbd></span><span>後ろを見る</span><span><kbd>Esc</kbd><kbd>P</kbd></span><span>一時停止</span></div>
-      <p>ゲームパッドとタッチでも遊べます。カウントが「1」のときにドリフトボタンを押したままにするとロケットスタート。ピンクの輪をくぐった瞬間にドリフトボタンでトリック加速。前の相手の真後ろにつくと、風よけで加速します。羽は10枚まで集めるほど速くなります。</p>
+      <span><kbd>← →</kbd><kbd>A D</kbd></span><span>曲がる</span><span><kbd>↑ ↓</kbd><kbd>W S</kbd></span><span>上がる・下がる</span><span><kbd>Space</kbd><kbd>Shift</kbd></span><span>曲がりながら押し続けてドリフト。青、橙、紫とたまり、離すとターボ</span><span><kbd>E</kbd><kbd>Z</kbd><kbd>Enter</kbd></span><span>アイテムを使う（後ろを見ながらだと後ろへ）</span><span><kbd>Q</kbd><kbd>C</kbd></span><span>後ろを見る</span><span><kbd>R</kbd><kbd>X</kbd></span><span>持っている2つのアイテムを入れ替える</span><span><kbd>F</kbd><kbd>V</kbd></span><span>羽ばたきダッシュ。羽を5枚使って加速</span><span><kbd>Esc</kbd><kbd>P</kbd></span><span>一時停止</span></div>
+      <p>ゲームパッドとタッチでも遊べます。カウントが「1」のときにドリフトボタンを押したままにするとロケットスタート。ピンクの輪をくぐった瞬間にドリフトボタンでトリック加速。前の相手の真後ろにつくと、風よけで加速します。羽は10枚まで集めるほど速くなります。</p><p>緑の矢印と「近道」の門は近道の入口。普段は越えられない風の壁が、そこだけ開いています。中では加速していないと失速するので、かぜきり羽、風乗りマント、羽ばたきダッシュなどを使って突っ切ろう。</p>
       <div class="itl">${Object.entries(ITEMS).map(([k, i]) => `<div>${ICON[k]}<span>${i.name}<br>${i.desc}</span></div>`).join('')}</div><p>このほかに、キャラクターごとの固有アイテムが1つあります。</p><div class="row"><button class="big a" data-a="b">もどる</button></div></div>`, 'veil'); this.on({ b: () => this.title() });
   }
   settings(inRace) {
@@ -91,12 +91,13 @@ class App {
   }
   // ---- レースのできごと ----
   onRace(t, r, a, b) {
-    if (this.auto) return; const h = this.hud, S = this.audio, me = r?.human, R = this.race, snd = n => me ? S.play(n) : R.sound(n, r.s);
+    if (this.auto) return; const h = this.hud, S = this.audio, me = r?.human, R = this.race, h2 = R.human, snd = n => me ? S.play(n) : R.sound(n, r.s);
     switch (t) {
       case 'boost': if (me && R.state === 'race') S.play('boost'); break; case 'dash': snd('dash'); break; case 'mini': if (me) S.play('mini'); break; case 'drift': if (me) S.play('drift'); break; case 'charge': if (me) S.play('ch' + a); break;
       case 'feather': S.play('feather'); break; case 'box': if (me) S.play('box'); break; case 'got': if (me) S.play('got'); break; case 'use': if (a !== 'uni') snd('use'); break;
       case 'uni': h.feed(r, `「${r.ch.uni.name}」！`, true); S.play('uni'); if (me) h.cut(r); break; case 'hit': snd('hit'); if (me) { R.trauma = .8; if (a?.ch) h.feed(a, 'に当てられた！'); } else if (a?.human) h.feed(r, 'に当てた！'); break;
-      case 'guard': snd('guard'); if (me) h.msg('ふせいだ！'); break; case 'reflect': snd('guard'); break; case 'bump': snd('bump'); if (me) R.trauma = Math.max(R.trauma, a ? .6 : .35); break; case 'knock': S.play('bump'); break; case 'trick': snd('trick'); if (me) h.msg('トリック！'); break; case 'slip': if (me) { S.play('slip'); h.msg('スリップストリーム！'); } break; case 'gust': if (me) { S.play('boost'); h.msg('すり抜け突風！'); } break; case 'heat': if (me) h.msg('熱風にのった！'); break; case 'rocket': h.msg('ロケットスタート！'); break; case 'stall': S.play('stall'); h.msg('早すぎた…'); break; case 'wind': if (me) S.play('slip'); break;
+      case 'guard': snd('guard'); if (me) h.msg('ふせいだ！'); break; case 'reflect': snd('guard'); break; case 'bump': snd('bump'); if (me) R.trauma = Math.max(R.trauma, a ? .6 : .35); break; case 'knock': S.play('bump'); break; case 'trick': snd('trick'); if (me) h.msg('トリック！'); break; case 'slip': if (me) { S.play('slip'); h.msg('スリップストリーム！'); } break; case 'gust': if (me) { S.play('boost'); h.msg('すり抜け突風！'); } break; case 'leave': if (me) h.msg(r.fuel() || r.bT > 0 ? '近道だ！ 加速で突っ切れ！' : '加速がないと失速する！'); break; case 'short': if (me) { S.play('mini'); h.msg(`近道成功！ ${a}m 得した`); } else if (r.rank <= h2.rank + 1) h.feed(r, 'が近道した！'); break; case 'rescue': if (me) h.msg('風の精がコースへ戻してくれた'); break; case 'dash5': if (me) { S.play('boost'); h.msg('羽ばたきダッシュ！'); } break; case 'swapi': if (me) S.play('ui'); break;
+      case 'hook': snd('hit'); if (me) h.feed(a, 'に鎖をかけられた！'); break; case 'steal': snd('hit'); if (me) h.feed(a, 'に横取りされた！'); else if (a.human) h.msg(b ? `「${b === 'uni' ? r.ch.uni.name : ITEMS[b].name}」を横取り！` : '羽を横取り！'); break; case 'gale': if (me) h.msg('向かい風だ！'); break; case 'heat': if (me) h.msg('熱風にのった！'); break; case 'rocket': h.msg('ロケットスタート！'); break; case 'stall': S.play('stall'); h.msg('早すぎた…'); break; case 'wind': if (me) S.play('slip'); break;
       case 'rewind': snd('rewind'); if (me) h.msg('時間が巻き戻る…！'); break; case 'freeze': snd('freeze'); if (me) h.msg('時が止まった！'); break; case 'swap': if (a.human) h.msg(`${r.ch.name}と入れ替わった！`); break; case 'drop': if (a.human) h.msg('上から落ちてくる！'); break;
       case 'lap': if (me && a <= R.laps) { if (a === R.laps) { h.msg('ファイナルラップ！'); S.play('final'); S.fast = 1.12; } else { h.msg(`${a}周目`); S.play('lap'); } } break; case 'finish': if (me) { S.play('finish'); S.music(null); h.msg(r.rank === 1 ? '1位でゴール！' : `${r.rank}位でゴール`); } break;
     }

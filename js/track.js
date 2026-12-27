@@ -28,6 +28,12 @@ export class Track {
     }
     for (let i = 0; i < N; i++) this.R.push(this.T[i].clone().cross(this.U[i]).normalize());
     for (let i = 0; i < N; i++) { const d = this.T[(i + 2) % N].clone().sub(this.T[mod(i - 2, N)]).divideScalar(4 * ds); this.K.push(d.dot(this.R[i])); this.KP.push(d.dot(this.U[i])); }
+    this.cuts = this.makeCuts(def.cuts);
+  }
+  // 近道：入口 a から出口 b までの、まっすぐな抜け道（半径 CR）
+  makeCuts(list = []) {
+    return list.map(([a, b], i) => { const A = this.pos(a * this.L, 0, 0), B = this.pos(b * this.L, 0, 0), d = B.clone().sub(A), len = d.length(); d.divideScalar(len); const f = this.at(a * this.L), sd = Math.sign(d.dot(f.r)) || 1, g = this.at(b * this.L);
+      return { i, a: a * this.L, b: b * this.L, A, B, d, len, sd, sb: Math.sign(-d.dot(g.r)) || 1, arc: mod((b - a) * this.L, this.L) }; });
   }
   // 中心線の枠を補間して返す
   at(s, o = {}) {
@@ -42,6 +48,7 @@ export class Track {
 }
 
 // ---- 見た目 ----
+export const CR = 23; // 抜け道の半径
 export const FXU = { uT: { value: 0 }, uPl: { value: V() } };
 export function buildTrackMesh(tr, th) {
   const g = new THREE.Group(), N = tr.N, D = 1;
@@ -67,9 +74,9 @@ export function buildTrackMesh(tr, th) {
     for (let i = 0; i <= N; i += 2) { const q = i % N; for (let k = 0; k <= S; k++) { const a = k / S * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), x = Math.sign(c) * Math.abs(c) ** .5 * (tr.W[q] + .8), y = Math.sign(s) * Math.abs(s) ** .5 * (tr.H[q] + .8), v = tr.P[q].clone().addScaledVector(tr.R[q], x).addScaledVector(tr.U[q], y); p.push(v.x, v.y, v.z); uv.push(k / S * 24, i * tr.ds); } }
     const rows = p.length / 3 / (S + 1); for (let i = 0; i < rows - 1; i++) for (let k = 0; k < S; k++) { const a = i * (S + 1) + k, b = a + S + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); }
     const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); b.setAttribute('q', new THREE.Float32BufferAttribute(uv, 2)); b.setIndex(ix);
-    const m = new THREE.Mesh(b, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...FXU, c: { value: new THREE.Color(th.wall) } },
+    const m = new THREE.Mesh(b, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...FXU, c: { value: new THREE.Color(th.wall) }, uC: { value: [0, 1, 2, 3, 4, 5].map(i => { const c = tr.cuts[i >> 1]; return c ? i % 2 ? V(c.b - 70, c.b + 45, c.sb) : V(c.a - 45, c.a + 70, c.sd) : V(-1, -1, 0); }) } },
       vertexShader: 'attribute vec2 q; varying vec2 v; varying vec3 w; void main(){ v=q; w=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `varying vec2 v; varying vec3 w; uniform vec3 c,uPl; uniform float uT; void main(){ float d=distance(w,uPl); float n=1.-smoothstep(3.,13.,d); if(n<.01) discard;
+      fragmentShader: `varying vec2 v; varying vec3 w; uniform vec3 c,uPl,uC[6]; uniform float uT; void main(){ for(int i=0;i<6;i++) if(v.y>uC[i].x&&v.y<uC[i].y&&cos(v.x*.2618)*uC[i].z>.2) discard;  float d=distance(w,uPl); float n=1.-smoothstep(3.,13.,d); if(n<.01) discard;
         float l=smoothstep(.36,.5,abs(fract(v.x)-.5))+smoothstep(.40,.5,abs(fract((v.y-uT*46.)/7.)-.5)); gl_FragColor=vec4(c,n*(.10+.55*clamp(l,0.,1.)));\n#include <colorspace_fragment>\n }` })); m.renderOrder = 4; m.frustumCulled = false; g.add(m);
   }
   { // 光の門：速さを感じる目印

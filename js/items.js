@@ -4,7 +4,7 @@ import { ITEMS } from './chars.js';
 import { clamp, damp, mod, lerp } from './track.js';
 import { K, matAdd } from './fx.js';
 import { toon } from './model.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), M4 = new THREE.Matrix4();
 const starShape = (r, n = 5, k = .5) => { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI + Math.PI / 2, q = i % 2 ? r * k : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } return new THREE.ExtrudeGeometry(s, { depth: r * .25, bevelEnabled: true, bevelSize: r * .08, bevelThickness: r * .08, bevelSegments: 1 }).center(); };
 export const makeTrain = (cars = 1, cols = ['#5fc4c6', '#ffd9ec', '#ffe08a']) => { // 夢の列車
   const g = new THREE.Group(), body = toon({ color: cols[0] }), pale = toon({ color: cols[1] }), gold = toon({ color: cols[2] }), win = new THREE.MeshBasicMaterial({ color: '#fff6c8' }), dark = toon({ color: '#3a3568' });
@@ -24,13 +24,15 @@ export class Items {
   draw(r) {
     const R = this.race, n = R.racers.length, k = n > 1 ? (r.rank - 1) / (n - 1) : .5, W = w => k < .5 ? lerp(w[0], w[1], k * 2) : lerp(w[1], w[2], k * 2 - 1);
     if (r.uniMiss >= 2 && !r.items.includes('uni')) { r.uniMiss = 0; return 'uni'; } // 3回に1回は必ず固有アイテム
-    const L = r.ch.pool.filter(i => !(r.items.includes(i) && i === 'star')).map(i => [i, W(ITEMS[i].w)]), tot = L.reduce((a, b) => a + b[1], 0); L.push(['uni', r.items.includes('uni') ? 0 : tot * W([.14, .24, .34])]);
+    const L = r.ch.pool.filter(i => !(r.items.includes(i) && (i === 'star' || i === 'triple'))).map(i => [i, W(ITEMS[i].w)]), tot = L.reduce((a, b) => a + b[1], 0); L.push(['uni', r.items.includes('uni') ? 0 : tot * W([.14, .24, .34])]);
     let q = Math.random() * L.reduce((a, b) => a + b[1], 0); for (const [i, w] of L) if ((q -= w) <= 0) { r.uniMiss = i === 'uni' ? 0 : r.uniMiss + 1; return i; } return L[0][0];
   }
   use(r, back) {
     const R = this.race, it = r.items[0], fx = R.fx; if (it === 'triple') { r.tri = (r.tri ?? 3) - 1; if (r.tri <= 0) { r.items.shift(); r.tri = undefined; } } else r.items.shift(); r.holdT = 0; r.cast = .45; R.on('use', r, it);
     const ahead = R.racers.filter(o => o !== r && !o.done && o.prog > r.prog);
-    if (it === 'boost' || it === 'triple') r.boost(1.15, 1.36);
+    if (it === 'boost' || it === 'triple') r.boost(it === 'boost' ? 1.5 : 1.15, 1.36);
+    else if (it === 'cape') { r.cape = 5; r.boost(.5, 1.25); fx.ring(r.p, r.dir, 0x7dffb8, 2, 9, .45); }
+    else if (it === 'hook') this.hook(r); else if (it === 'fake') this.fake(r); else if (it === 'gale') this.gale(r); else if (it === 'steal') this.steal(r); else if (it === 'bomb') this.bomb(r, back);
     else if (it === 'shield') r.shield = 12;
     else if (it === 'magnet') { r.fe = Math.min(10, r.fe + 5); r.mag = 8; }
     else if (it === 'star') { r.star = 7; r.v = Math.max(r.v, r.top * 1.1); }
@@ -47,6 +49,30 @@ export class Items {
   }
   shot(r, back) { const m = new THREE.Group(), a = new THREE.Mesh(this.gShot, toon({ color: '#69dba0', emissive: r.ch.col, ei: .35 })); m.add(a); this.add({ type: 'shot', own: r, s: r.s + (back ? -5 : 5), x: r.x, y: r.y, v: back ? -55 : 138, vx: back ? 0 : Math.sin(r.psi) * 138, vy: Math.sin(r.th) * 60, r: 2.8, life: 6, obj: m, spin: a, col: '#69dba0', hits: 1 }); }
   trap(r, s = r.s - 6, x = r.x, y = r.y, own = r) { const g = new THREE.Group(), m = toon({ color: '#8a7bd8', emissive: '#4a3aa8', ei: .3 }); for (const [a, b, c, q] of [[0, 0, 0, 1.7], [1.6, -.2, 0, 1.2], [-1.6, -.2, 0, 1.2], [.6, .9, 0, 1.2], [-.7, .7, .4, 1.1]]) { const h = new THREE.Mesh(new THREE.SphereGeometry(q, 14, 10), m); h.position.set(a, b, c); g.add(h); } for (const q of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.28, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffe04a' })); e.position.set(q * .6, .1, -1.6); g.add(e); } this.add({ type: 'trap', own, s, x, y, v: 0, r: 3, life: 40, obj: g, arm: .5, col: '#ffe04a', hits: 1 }); }
+  hook(r) { // たぐりの鎖：引き寄せて、追い越しざまに弾みをつける
+    const R = this.race, o = this.target(r); if (!o || o.prog - r.prog > 230 || o.safe) { r.boost(.9, 1.3); return; } if (o.shield > 0) { o.shield = 0; R.on('guard', o); r.boost(.6, 1.25); return; }
+    const n = 22, m = new THREE.InstancedMesh(new THREE.TorusGeometry(.42, .13, 6, 10), matAdd(0xffd34d, 1), n), q = new THREE.Object3D(); m.frustumCulled = false; o.slow = 1.5; o.slowK = .8; R.on('hook', o, r);
+    R.fx.run(m, 1.7, (k, dt, e) => { for (let i = 0; i < n; i++) { q.position.lerpVectors(r.p, o.p, (i + .5) / n); q.lookAt(o.p); if (i % 2) q.rotateZ(1.57); q.rotateX(1.57); q.updateMatrix(); m.setMatrixAt(i, q.matrix); } m.instanceMatrix.needsUpdate = true; const g = o.prog - r.prog; if (g < 7 || r.spin > 0 || o.done || g > 300) { if (g < 7 && r.spin <= 0) r.boost(.7, 1.34); e.dead = true; return; } r.bT = Math.max(r.bT, .14); r.bK = 1.44; r.kx += clamp(o.x - r.x, -8, 8) * dt * 5; r.ky += clamp(o.y - r.y, -8, 8) * dt * 5; });
+  }
+  fake(r) { // にせの宝玉：色味と、中の「？」だけがちがう
+    const g = new THREE.Group(), a = new THREE.Mesh(new THREE.IcosahedronGeometry(1.75, 1), new THREE.MeshBasicMaterial({ color: 0xff9ad8, transparent: true, opacity: .5, depthWrite: false })), b = new THREE.Mesh(new THREE.OctahedronGeometry(.85), new THREE.MeshBasicMaterial({ color: 0xff3a8a })), h = new THREE.Mesh(new THREE.IcosahedronGeometry(1.95, 1), matAdd(0x8fe8ff, .3)); g.add(a, b, h); this.add({ type: 'fake', id: this.fid = (this.fid || 0) + 1, own: r, s: r.s - 6, x: r.x, y: r.y, v: 0, r: 3.2, life: 45, obj: g, arm: .5, col: '#ff9ad8', hits: 1 });
+  }
+  gale(r) { // 向かい風：コースの幅いっぱいの帯。加速中・無敵・マントなら影響なし
+    const R = this.race, tr = R.track, s0 = mod(r.s - 58, tr.L), len = 50, g = new THREE.Group(), ms = []; for (let i = 0; i < 6; i++) { const f = tr.at(s0 + i * len / 5), m = new THREE.Mesh(new THREE.TorusGeometry(1, .035, 5, 40), matAdd(i % 2 ? 0xffffff : 0xa8fff0, .8)); m.position.copy(f.p); M4.makeBasis(f.r.clone().multiplyScalar(-1), f.u, f.t); m.quaternion.setFromRotationMatrix(M4); m.userData.sc = [f.w, f.h]; g.add(m); ms.push(m); }
+    this.add({ type: 'gale', own: r, s: s0, x: 0, y: 0, r: 0, life: 11, obj: g, upd: (dt, e) => { ms.forEach((m, i) => { const k = 1 - (e.t * 1.6 + i / 6) % 1, z = .35 + .65 * k; m.scale.set(m.userData.sc[0] * z, m.userData.sc[1] * z, 1); m.material.opacity = .85 * Math.min(1, e.life) * (1 - Math.abs(k - .5)); m.rotation.z += dt * 3; });
+      if (Math.random() < dt * 40) { const s = s0 + Math.random() * len, f = tr.at(s, this.f4 ||= {}); R.fx.burst(tr.pos(s, (Math.random() - .5) * 2 * f.w, (Math.random() - .5) * 2 * f.h, V()), { n: 1, color: 0xd8fff8, speed: 1, size: 1.4, life: .6, k: K.leaf, vel: f.t.clone().multiplyScalar(-46) }); }
+      for (const q of R.racers) { if (q === r || q.done || q.out || q.safe || q.cape > 0 || q.bT > 0) continue; const d = tr.gap(q.s, s0); if (d > 0 && d < len) { if (q.slow <= 0) R.on('gale', q); q.slow = Math.max(q.slow, .2); q.slowK = .55; } } } });
+  }
+  steal(r) { // かすめ風：アイテムを持つ、いちばん近い前の相手から
+    const R = this.race, A = R.racers.filter(o => o !== r && !o.done), o = A.filter(o => o.prog > r.prog && o.items.length).sort((a, b) => a.prog - b.prog)[0] || A.filter(o => o.items.length).sort((a, b) => b.prog - a.prog)[0] || this.target(r); r.ghost = 2; if (!o) return;
+    if (o.shield > 0 || o.star > 0) { o.shield = 0; R.on('guard', o); return; } const it = o.items.shift(), n = Math.min(3, o.fe); o.fe -= n; r.fe = Math.min(10, r.fe + n); if (it) { if (it === 'triple') { r.tri = o.tri; o.tri = undefined; } if (r.items.length < 2) r.items.push(it); } R.on('steal', o, r, it);
+    R.fx.burst(o.p, { n: 20, color: [0xffd34d, 0xc9a2ff], speed: 16, size: 1.5, life: .6, k: K.star }); const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1, 1), matAdd(0xffd34d, .9)), a = o.p.clone(); R.fx.run(m, .55, k => m.position.lerpVectors(a, r.p, k));
+  }
+  bomb(r, back) { // 花火玉
+    const R = this.race, tr = R.track, m = new THREE.Group(), b = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5, 2), toon({ color: '#5a78f0', emissive: r.ch.col, ei: .4 })); m.add(b, new THREE.Mesh(new THREE.SphereGeometry(2.4, 12, 8), matAdd(0xffd34d, .25))); const x0 = r.x, y0 = r.y, vx = back ? 0 : Math.sin(r.psi) * 60, D = back ? -26 : 62 + r.v * .75, T = .75, s0 = r.s;
+    this.add({ type: 'bomb', own: r, s: s0, x: x0, y: y0, r: 0, life: 4, obj: m, upd: (dt, e) => { const k = Math.min(1, e.t / T), s = s0 + D * k, f = this.place(m, s, e.x = clamp(x0 + vx * e.t, -15, 15), e.y = y0); m.position.addScaledVector(f.u, Math.sin(k * 3.14) * 5); b.rotation.x += dt * 9; e.s = mod(s, tr.L); if (Math.random() < dt * 60) R.fx.burst(m.position, { n: 1, color: [0xffd34d, 0xff6d8f], speed: 4, size: 1.4, life: .4, k: K.star });
+      let go = e.t > T + .35; for (const q of R.racers) if (q !== r && !q.done && !q.out && e.t > .15 && Math.hypot(tr.gap(q.s, e.s), q.x - e.x, q.y - e.y) < 5) go = true; if (!go) return; const p = m.position.clone(); R.fx.boom(p, [r.ch.col, r.ch.col2, 0xffffff], 15, f.u.clone()); for (const c of [0xff6d8f, 0xffd34d, 0x6fe0ff]) R.fx.burst(p, { n: 24, color: c, speed: 44, size: 1.5, life: 1, k: K.star, drag: 2.6 }); R.sound('bigboom', e.s); R.shake(e.s, .6); this.blast(r, e.s, e.x, e.y, 14, { t: .95 }); return false; } });
+  }
   reflect(r, src) { const R = this.race; if (r.refT > R.time) return; r.refT = R.time + .4; R.fx.ring(r.p, r.f.t, 0xfff1a8, 2, 11, .4); R.on('reflect', r); if (src && src.prog !== undefined && !src.done && Math.abs(src.prog - r.prog) < 220) { const m = new THREE.Group(), a = new THREE.Mesh(this.gHoming, toon({ color: '#fff1a8', emissive: '#f2c93a', ei: .5 })); m.add(a); const d = src.prog > r.prog; this.add({ type: 'homing', own: r, tg: src, s: r.s + (d ? 5 : -5), x: r.x, y: r.y, v: d ? 130 : -20, r: 2.7, life: 6, obj: m, spin: a, col: '#f2c93a', hits: 1 }); } }
   // 範囲攻撃： s の近く・半径 rad
   blast(own, s, x, y, rad, o = {}) { const R = this.race; let n = 0; for (const q of R.racers) { if (q === own && !o.self) continue; const d = R.track.gap(q.s, s); if (Math.hypot(d, q.x - x, q.y - y) < rad && q.hit(own, o)) { n++; if (o.push) { q.kx += (q.x - x || 1) * .8; } } } return n; }
@@ -56,12 +82,12 @@ export class Items {
       const e = this.ents[i]; e.t += dt; e.life -= dt; let dead = e.life <= 0;
       if (e.upd) { if (e.upd(dt, e) === false) dead = true; }
       else {
-        if (e.tg) { if (e.tg.done || e.tg.rew > 0) e.tg = null; else { const g = tr.gap(e.tg.s, e.s), k = Math.abs(g) < 90 ? 6.5 : 2; e.x = damp(e.x, e.tg.x, k, dt); e.y = damp(e.y, e.tg.y, k, dt); if (g > 0 && g < 160 || e.v < 0) { e.tg.missT = .25; e.tg.missG = Math.abs(g); } if (e.v > 0 && g < -6) e.tg = null; } }
+        if (e.tg) { if (e.tg.done || e.tg.rew > 0 || e.tg.out) e.tg = null; else { const g = tr.gap(e.tg.s, e.s), k = Math.abs(g) < 90 ? 6.5 : 2; e.x = damp(e.x, e.tg.x, k, dt); e.y = damp(e.y, e.tg.y, k, dt); if (g > 0 && g < 160 || e.v < 0) { e.tg.missT = .25; e.tg.missG = Math.abs(g); } if (e.v > 0 && g < -6) e.tg = null; } }
         if (e.vx) { e.x += e.vx * dt; e.y += e.vy * dt; const w = tr.at(e.s, this.f ||= {}); if (Math.abs(e.x) > w.w) { e.x = Math.sign(e.x) * w.w; e.vx *= -1; } if (Math.abs(e.y) > w.h) { e.y = Math.sign(e.y) * w.h; e.vy *= -1; } }
-        e.s = mod(e.s + e.v * dt, tr.L); const f = tr.at(e.s, this.f ||= {}); tr.pos(e.s, e.x, e.y, e.obj.position); e.obj.up.copy(f.u); e.obj.lookAt(V().copy(e.obj.position).add(f.t)); if (e.spin) { e.spin.rotation.z += dt * 12; e.spin.rotation.y += dt * 7; } if (e.type === 'trap') e.obj.scale.setScalar(Math.min(1, e.t * 3) * (1 + .06 * Math.sin(e.t * 5)));
+        e.s = mod(e.s + e.v * dt, tr.L); const f = tr.at(e.s, this.f ||= {}); tr.pos(e.s, e.x, e.y, e.obj.position); e.obj.up.copy(f.u); e.obj.lookAt(V().copy(e.obj.position).add(f.t)); if (e.spin) { e.spin.rotation.z += dt * 12; e.spin.rotation.y += dt * 7; } if (e.arm) e.obj.scale.setScalar(Math.min(1, e.t * 3) * (1 + .06 * Math.sin(e.t * 5)));
         if (e.v && Math.random() < dt * 60) R.fx.burst(e.obj.position, { n: 1, color: e.col, speed: 2, size: 1.6, life: .45, k: K.star });
-        for (const q of R.racers) { if (q.done || q === e.own && e.t < (e.arm ?? 1.2) + (e.type === 'trap' ? .5 : 0)) continue; if (e.type === 'trap' && e.t < e.arm) continue; const g = tr.gap(q.s, e.s), rr = e.r * (q.mochi > 0 ? 2 : 1); if (Math.abs(g) < rr + Math.abs((q.ds || 0) * .5) && Math.hypot(q.x - e.x, q.y - e.y) < rr) { q.hit(e.own === q ? null : e.own); R.fx.burst(e.obj.position, { n: 18, color: [e.col, 0xffffff], speed: 18, size: 1.6, life: .5, k: K.star }); dead = true; break; } }
-        if (!dead && e.v) for (const o of this.ents) if (o !== e && o.type === 'trap' && Math.abs(tr.gap(o.s, e.s)) < 3 && Math.hypot(o.x - e.x, o.y - e.y) < 3.4) { dead = true; o.life = 0; R.fx.burst(e.obj.position, { n: 16, color: [e.col, 0x8a7bd8], speed: 16, size: 1.5, life: .5 }); }
+        for (const q of R.racers) { if (q.done || q === e.own && e.t < (e.arm ?? 1.2) + (e.arm ? .5 : 0)) continue; if (e.arm && e.t < e.arm || q.out) continue; const g = tr.gap(q.s, e.s), rr = e.r * (q.mochi > 0 ? 2 : 1); if (Math.abs(g) < rr + Math.abs((q.ds || 0) * .5) && Math.hypot(q.x - e.x, q.y - e.y) < rr) { q.hit(e.own === q ? null : e.own); R.fx.burst(e.obj.position, { n: 18, color: [e.col, 0xffffff], speed: 18, size: 1.6, life: .5, k: K.star }); dead = true; break; } }
+        if (!dead && e.v) for (const o of this.ents) if (o !== e && (o.type === 'trap' || o.type === 'fake') && Math.abs(tr.gap(o.s, e.s)) < 3 && Math.hypot(o.x - e.x, o.y - e.y) < 3.4) { dead = true; o.life = 0; R.fx.burst(e.obj.position, { n: 16, color: [e.col, 0x8a7bd8], speed: 16, size: 1.5, life: .5 }); }
         if (!dead && e.v) for (const h of R.solids) if (Math.abs(tr.gap(h.s, e.s)) < h.r && Math.hypot(h.x - e.x, h.y - e.y) < h.r) { dead = true; R.fx.burst(e.obj.position, { n: 12, color: e.col, speed: 14, size: 1.4, life: .4 }); break; }
       }
       if (dead) { e.end?.(e); e.obj.removeFromParent(); this.ents.splice(i, 1); }
