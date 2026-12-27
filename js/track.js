@@ -33,8 +33,8 @@ export class Track {
   }
   // 近道：入口 a から出口 b までの、まっすぐな抜け道（半径 CR）
   makeCuts(list = []) {
-    return list.map(([a, b], i) => { const A = this.pos(a * this.L, 0, 0), B = this.pos(b * this.L, 0, 0), d = B.clone().sub(A), len = d.length(); d.divideScalar(len); const f = this.at(a * this.L), sd = Math.sign(d.dot(f.r)) || 1, g = this.at(b * this.L);
-      return { i, a: a * this.L, b: b * this.L, A, B, d, len, sd, sb: Math.sign(-d.dot(g.r)) || 1, arc: mod((b - a) * this.L, this.L) }; });
+    return list.map(([a, b, bare], i) => { const A = this.pos(a * this.L, 0, 0), B = this.pos(b * this.L, 0, 0), d = B.clone().sub(A), len = d.length(); d.divideScalar(len); const f = this.at(a * this.L), sd = Math.sign(d.dot(f.r)) || 1, g = this.at(b * this.L);
+      return { i, bare: !!bare, a: a * this.L, b: b * this.L, A, B, d, len, sd, sb: Math.sign(-d.dot(g.r)) || 1, arc: mod((b - a) * this.L, this.L) }; });
   }
   // 中心線の枠を補間して返す
   at(s, o = {}) {
