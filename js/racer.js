@@ -159,7 +159,7 @@ export class Racer {
       // 回る羽根：着くころの角度を読んで、すき間へ
       for (const o of R.rotors) { const g = mod(o.s - this.s, L); if (g > C.sight || g < 3) continue; if (a.rot !== o) { a.rot = o; a.rotOK = Math.random() < C.dodge; } if (!a.rotOK) continue; const th = o.rot.rotation.z + o.spd * g / Math.max(30, this.v), st = 6.2832 / o.n, rr = Math.min(o.mill ? 9.5 : 8.6, f.h * 1.02); let bd = 1e9, bx = tx, by = ty; for (let i = 0; i < o.n; i++) { const q = th + (i + .5) * st, x = Math.cos(q) * rr * 1.25, y = clamp(Math.sin(q) * rr, -f.h * .86, f.h * .86), d = Math.hypot(x - this.x, (y - this.y) * 1.3); if (d < bd) { bd = d; bx = x; by = y; } } tx = bx; ty = by; }
       // 動く氷の輪：着くころの場所を読んで、まん中をくぐる
-      for (const o of R.hoops) { const g = mod(o.s - this.s, L); if (g > C.sight || g < 3) continue; if (a.hp !== o) { a.hp = o; a.hpOK = Math.random() < .35 + .65 * C.dodge; } if (!a.hpOK) continue; [tx, ty] = o.xy(R.t + g / Math.max(30, this.v)); tx += a.ex * 5; ty += a.ey * 5; }
+      for (const o of R.hoops) { const g = mod(o.s - this.s, L); if (g > Math.min(C.sight, o.near || 999) || g < 3) continue; const hk = o.grp || o; if (a.hp !== hk) { a.hp = hk; a.hpOK = Math.random() < .35 + .65 * C.dodge; } if (!a.hpOK) continue; [tx, ty] = o.xy(R.t + g / Math.max(30, this.v)); tx += a.ex * 5; ty += a.ey * 5; }
       if (tx !== wx || ty !== wy) a.tow = false; // よけるのが先
       a.tx = clamp(tx, -f.w * (bulge ? 1.12 : .9), f.w * (bulge ? 1.12 : .9)); a.ty = clamp(ty, -f.h * .86, f.h * .86);
       if (Math.abs(a.k * this.v / this.hnd) < .2) { a.dOK = Math.random() < C.drift; a.brk = Math.random() < C.brk; a.wide = Math.random() < C.wide; }

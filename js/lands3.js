@@ -7,9 +7,9 @@ import { merge, M, rock } from './scenery.js';
 import { put, cyl, cone, box, ball, tree, gear } from './decor.js';
 import { Q, seg } from './quality.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, OUT = '\n#include <colorspace_fragment>\n';
-const ring = (n, r, f, a0 = 0) => Array.from({ length: n }, (_, i) => { const a = a0 + i / n * TAU; return f(Math.cos(a) * r, Math.sin(a) * r, a, i); }).flat();
-const blob = (r, c, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) => [new THREE.IcosahedronGeometry(r, (Q.res > 2 ? 2 : 1) - (r < 1)), c, M(x, y, z, sx, sy, sz)];
-const disk = (r, w, c, x = 0, y = 0, z = 0, n = 24) => [new THREE.CylinderGeometry(r, r, w, seg(n)).rotateX(Math.PI / 2), c, M(x, y, z)];
+export const ring = (n, r, f, a0 = 0) => Array.from({ length: n }, (_, i) => { const a = a0 + i / n * TAU; return f(Math.cos(a) * r, Math.sin(a) * r, a, i); }).flat();
+export const blob = (r, c, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) => [new THREE.IcosahedronGeometry(r, (Q.res > 2 ? 2 : 1) - (r < 1)), c, M(x, y, z, sx, sy, sz)];
+export const disk = (r, w, c, x = 0, y = 0, z = 0, n = 24) => [new THREE.CylinderGeometry(r, r, w, seg(n)).rotateX(Math.PI / 2), c, M(x, y, z)];
 
 // ---- 部品 ----
 const PINK = '#ff9ab8', MILK = '#fffaf0', LEAF = '#a2d272', DANGO = [PINK, MILK, LEAF];

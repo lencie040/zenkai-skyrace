@@ -1,4 +1,4 @@
-// お菓子の空・墓場・氷の谷の景色と、その3コースだけのしかけの見た目（古樹の森・雷の宮・舞踏城は lands2.js、月見の里・大時計・聖宮は lands3.js）
+// お菓子の空・墓場・氷の谷の景色と、その3コースだけのしかけの見た目（古樹の森・雷の宮・舞踏城は lands2.js、月見の里・大時計・聖宮は lands3.js、第2界は lands4.js）
 import * as THREE from 'three';
 import { toon } from './model.js';
 import { FXU } from './track.js';
@@ -8,6 +8,7 @@ import { put, cyl, cone, box, ball as orb, tower } from './decor.js';
 import { Q, seg } from './quality.js';
 import { LANDS2 } from './lands2.js';
 import { LANDS3 } from './lands3.js';
+import { LANDS4 } from './lands4.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, OUT = '\n#include <colorspace_fragment>\n';
 const ring = (n, r, f, a0 = 0) => Array.from({ length: n }, (_, i) => { const a = a0 + i / n * TAU; return f(Math.cos(a) * r, Math.sin(a) * r, a, i); }).flat();
 
@@ -134,7 +135,7 @@ export const LANDS = {
       }
     },
   },
-  ...LANDS2, ...LANDS3,
+  ...LANDS2, ...LANDS3, ...LANDS4,
 };
 
 // ---- しかけの見た目 ----
