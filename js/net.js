@@ -4,7 +4,7 @@
 import { CHARS, CHAR, ITEMS } from './chars.js';
 import { CPUS, CLASSES } from './racer.js';
 import { STAGES } from './stages.js';
-const EV = ['use', 'refl', 'on', 'fin', 'kill'], VER = 2, PRE = `zenkai-skyrace-v${VER}-`, HZ = 20, LOST = 12, MAX = 8, REC = 64, LATE = 60;
+const EV = ['use', 'refl', 'on', 'fin', 'kill'], VER = 3, PRE = `zenkai-skyrace-v${VER}-`, HZ = 20, LOST = 12, MAX = 8, REC = 64, LATE = 60;
 const TM = ['bT', 'spin', 'inv', 'star', 'shield', 'freeze', 'rew', 'ghost', 'train', 'mochi', 'bolt', 'shrink', 'trick', 'cast', 'cape'], IT = ['', ...Object.keys(ITEMS), 'uni'];
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), fin = v => typeof v === 'number' && Number.isFinite(v), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const isCh = v => Number.isInteger(v) && !!CHAR[v], isLv = v => int(v, 0, CPUS.length - 1), isCfg = o => int(o.stage, 0, STAGES.length - 1) && int(o.lv, 0, CLASSES.length - 1); // 他の端末から届いた値は、使う前に必ずたしかめる
