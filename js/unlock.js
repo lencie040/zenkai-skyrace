@@ -1,14 +1,15 @@
 // 杯のクリアと「ほしの杯」の解放
-// save.clr[杯] = [速さごとに、クリアしたいちばん強いCPUの番号+1]（0=まだ）。総合3位以内で終えるとクリア。
+// save.clr[杯] = [速さごとに、クリアしたいちばん強いCPUの番号+1]（0=まだ）。グランプリで優勝するとクリア。
 // 強いCPU・速いクラスでクリアすれば、それより弱い・遅い組み合わせもクリアしたことになる
 import { CUPS } from './stages.js';
 import { CLASSES, CPUS } from './racer.js';
-export const PASS = 3, STAR = CUPS.findIndex(c => c.need), NEED = CUPS[STAR].need;
+export const PASS = 1, STAR = CUPS.findIndex(c => c.need), NEED = CUPS[STAR].need;
 export const isStar = i => CUPS[STAR].st.includes(i);
-// 前の版の成績には CPU の強さが残っていないので、いちばん弱いCPUでクリアしたことにする
+// 前の版の成績には CPU の強さが残っていないので、いちばん弱いCPUでクリアしたことにする。
+// Ver.1.4 では3位以内でもクリアだったので、優勝の記録があるものだけを残して作り直す
 export function migrate(sv) {
-  if (sv.clr) return; sv.clr = {};
-  for (const [k, p] of Object.entries(sv.cups || {})) { const m = /^(\d+)-(\d+)m?$/.exec(k); if (m && p <= PASS && +m[2] < CLASSES.length) row(sv, +m[1])[+m[2]] = 1; }
+  if (sv.clrV === 2) return; const old = sv.clr || {}; sv.clr = {}; sv.clrV = 2;
+  for (const [k, p] of Object.entries(sv.cups || {})) { const m = /^(\d+)-(\d+)m?$/.exec(k); if (m && p <= PASS && +m[2] < CLASSES.length) row(sv, +m[1])[+m[2]] = Math.max(1, old[m[1]]?.[+m[2]] || 0); }
 }
 const row = (sv, cup) => (sv.clr ||= {})[cup] ||= CLASSES.map(() => 0);
 export const cleared = (sv, cup, cpu, lv) => (sv.clr?.[cup] || []).some((c, v) => v >= lv && c > cpu);
