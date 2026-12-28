@@ -56,6 +56,7 @@ export const ITEMS = {
   gale:   { name: '向かい風', w: [2, 1.2, .3], desc: '後ろに風の帯を残す。加速中なら突っ切れる' },
   steal:  { name: 'かすめ風', w: [.3, 1.6, 1.2], desc: '前の相手のアイテムと羽を横取りする' },
   bomb:   { name: '花火玉', w: [1.4, 1.8, 1], desc: '少し先へ投げ、まわりをまとめて吹き飛ばす' },
+  comet:  { name: 'ほうき星', desc: '無敵の星になり、自動で猛スピードで突き進む。下位なら誰でも出ることがある' }, // 出る確率は items.js の LOW
 };
 const S = (b) => `<svg viewBox="0 0 64 64" fill="none" stroke="#1c2350" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">${b}</svg>`;
 const F = (x, y, r, c, s = 1) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0 22C-13 10-12-10 3-24 13-9 12 11 0 22Z" fill="${c}"/><path d="M0 26 2-10M0 10-7 2M0 4 8-5"/></g>`;
@@ -75,5 +76,6 @@ export const ICON = {
   fake: S('<path d="m32 7 20 14v22L32 57 12 43V21Z" fill="#ff8fc8"/><path d="M25 26c1-9 15-8 14 1-1 5-7 5-7 11" stroke-width="5"/><circle cx="32" cy="47" r="2.6" fill="#1c2350"/>'),
   gale: S('<path d="M54 20H26a7 7 0 1 1 7-7M58 32H12M54 44H24a7 7 0 1 0 7 7" stroke-width="5"/><path d="m18 25-8 7 8 7" fill="#a8fff0"/>'),
   steal: S('<path d="M12 40c0-16 10-26 24-26 10 0 16 6 16 14 0 7-5 11-11 11-5 0-8-3-8-7" stroke-width="5"/><path d="M12 40c4 10 16 14 26 10" stroke-width="5"/><path d="m44 44 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z" fill="#ffd34d" stroke-width="2.5"/>'),
+  comet: S('<path d="M4 60 24 30M12 62 30 40M22 62 38 44" stroke="#ff8fb4" stroke-width="5"/><path d="M4 46 22 24" stroke="#6fe0ff" stroke-width="5"/><path d="m40 5 6 11 13 2-9 10 2 13-12-6-12 6 2-13-9-10 13-2Z" fill="#ffd34d"/><path d="M36 21v5M44 21v5" stroke-width="4"/>'),
   bomb: S('<circle cx="29" cy="37" r="19" fill="#5a78f0"/><path d="M42 23c3-7 8-8 12-6"/><path d="M54 6v6M60 14h-5M49 10l3 3" stroke="#ff8a3a"/><path d="m29 27 3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1Z" fill="#ffd34d" stroke-width="2.5"/>'),
 };

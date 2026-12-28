@@ -4,7 +4,7 @@ import { ITEMS } from './chars.js';
 import { clamp, damp, mod, lerp } from './track.js';
 import { K, matAdd } from './fx.js';
 import { toon } from './model.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), M4 = new THREE.Matrix4();
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), v0 = V(), M4 = new THREE.Matrix4();
 const starShape = (r, n = 5, k = .5) => { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI + Math.PI / 2, q = i % 2 ? r * k : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } return new THREE.ExtrudeGeometry(s, { depth: r * .25, bevelEnabled: true, bevelSize: r * .08, bevelThickness: r * .08, bevelSegments: 1 }).center(); };
 export const makeTrain = (cars = 1, cols = ['#5fc4c6', '#ffd9ec', '#ffe08a']) => { // 夢の列車
   const g = new THREE.Group(), body = toon({ color: cols[0] }), pale = toon({ color: cols[1] }), gold = toon({ color: cols[2] }), win = new THREE.MeshBasicMaterial({ color: '#fff6c8' }), dark = toon({ color: '#3a3568' });
@@ -18,11 +18,22 @@ export const makeTrain = (cars = 1, cols = ['#5fc4c6', '#ffd9ec', '#ffe08a']) =>
 export const makeTree = () => { const g = new THREE.Group(), t = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 2.6, 26, 9), toon({ color: '#8a5a38', ramp: 'rock' })); g.add(t); for (const [x, y, z, r, c] of [[0, 13, 0, 6.4, '#6fbf4a'], [-4, 10, 1, 4.4, '#8cd45a'], [4, 10.5, -1, 4.6, '#5aa843'], [0, 9.5, 4, 4, '#8cd45a'], [0, 16.5, -1, 4, '#a5e06a']]) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), toon({ color: c })); m.position.set(x, y, z); g.add(m); } return g; };
 export const makePumpkin = r => { const g = new THREE.Group(), m = toon({ color: '#f07f22' }); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283, s = new THREE.Mesh(new THREE.SphereGeometry(r * .62, 12, 10), m); s.scale.y = 1.25; s.position.set(Math.cos(a) * r * .42, 0, Math.sin(a) * r * .42); g.add(s); } const y = new THREE.MeshBasicMaterial({ color: '#fff08a' }); for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.ConeGeometry(r * .18, r * .3, 3), y); e.position.set(s * r * .32, r * .2, -r * .98); g.add(e); } const mo = new THREE.Mesh(new THREE.BoxGeometry(r * .7, r * .13, r * .1), y); mo.position.set(0, -r * .2, -r * .98); g.add(mo); const st = new THREE.Mesh(new THREE.CylinderGeometry(r * .1, r * .16, r * .5, 7), toon({ color: '#5a7a3a' })); st.position.y = r * .9; g.add(st); return g; };
 
+// ほうき星：とがった目の星。後ろに光の尾を引く
+export const makeComet = ch => {
+  const g = new THREE.Group(), h = new THREE.Group(), st = new THREE.Mesh(starShape(2.7, 5, .56), toon({ color: '#ffd84d', emissive: '#ffb020', ei: .35 })), dark = new THREE.MeshBasicMaterial({ color: '#1c2350' }), wh = new THREE.MeshBasicMaterial({ color: '#ffffff' }); h.add(st);
+  for (const z of [1, -1]) for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.36, 12, 10), z > 0 ? dark : toon({ color: ch.col })); e.scale.set(1, z > 0 ? 1.7 : 1, .5); e.position.set(s * .66, .2, z * .62); h.add(e); if (z < 0) continue; const w = new THREE.Mesh(new THREE.SphereGeometry(.13, 8, 6), wh); w.position.set(s * .66 + .08, .5, .8); h.add(w); const b = new THREE.Mesh(new THREE.BoxGeometry(.8, .17, .15), dark); b.position.set(s * .7, 1, .62); b.rotation.z = s * .38; h.add(b); }
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.9, .14, 6, 40), matAdd(ch.col2, .9)), halo = new THREE.Mesh(new THREE.SphereGeometry(3.3, 18, 12), matAdd(ch.col, .1)), T = [[1.7, 6.5, ch.col, .34], [1.05, 5, '#ffb84d', .42]].map(([r, l, c, o]) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, l, 18, 1, true).rotateX(-Math.PI / 2).translate(0, -.5, -l / 2 - .5), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide })); g.add(m); return m; });
+  g.add(h, ring, halo); g.userData = { h, ring, T }; return g;
+};
+// ほうき星が出る確率。キャラクターに関係なく、後ろの半分だけ（8人なら5位から）。後ろほど出やすい
+const LOW = k => k < .55 ? 0 : lerp(.05, .2, clamp((k - .57) / .43, 0, 1));
+
 export class Items {
   constructor(race) { this.race = race; this.ents = []; this.uniT = 0; this.gHoming = starShape(1.1); this.gShot = new THREE.TorusKnotGeometry(.8, .28, 40, 6, 2, 3); }
   uniQuiet() { return this.race.time > this.uniT; }
   draw(r) {
     const R = this.race, n = R.racers.length, k = n > 1 ? (r.rank - 1) / (n - 1) : .5, W = w => k < .5 ? lerp(w[0], w[1], k * 2) : lerp(w[1], w[2], k * 2 - 1);
+    if (n > 1 && !r.items.includes('comet') && Math.random() < LOW(k)) return 'comet';
     if (r.uniMiss >= 2 && !r.items.includes('uni')) { r.uniMiss = 0; return 'uni'; } // 3回に1回は必ず固有アイテム
     const L = r.ch.pool.filter(i => !(r.items.includes(i) && (i === 'star' || i === 'triple'))).map(i => [i, W(ITEMS[i].w)]), tot = L.reduce((a, b) => a + b[1], 0); L.push(['uni', r.items.includes('uni') ? 0 : tot * W([.14, .24, .34])]);
     let q = Math.random() * L.reduce((a, b) => a + b[1], 0); for (const [i, w] of L) if ((q -= w) <= 0) { r.uniMiss = i === 'uni' ? 0 : r.uniMiss + 1; return i; } return L[0][0];
@@ -45,7 +56,7 @@ export class Items {
     const ahead = R.racers.filter(o => o !== r && !o.done && o.prog > r.prog);
     if (it === 'boost' || it === 'triple') r.boost(it === 'boost' ? 1.5 : 1.15, 1.36);
     else if (it === 'cape') { r.cape = 5; r.boost(.5, 1.25); fx.ring(r.p, r.dir, 0x7dffb8, 2, 9, .45); }
-    else if (it === 'hook') this.hook(r); else if (it === 'fake') this.fake(r); else if (it === 'gale') this.gale(r); else if (it === 'steal') this.steal(r); else if (it === 'bomb') this.bomb(r, back);
+    else if (it === 'comet') this.comet(r); else if (it === 'hook') this.hook(r); else if (it === 'fake') this.fake(r); else if (it === 'gale') this.gale(r); else if (it === 'steal') this.steal(r); else if (it === 'bomb') this.bomb(r, back);
     else if (it === 'shield') r.shield = 12;
     else if (it === 'magnet') { r.fe = Math.min(10, r.fe + 5); r.mag = 8; }
     else if (it === 'star') { r.star = 7; r.v = Math.max(r.v, r.top * 1.1); }
@@ -62,6 +73,14 @@ export class Items {
   }
   shot(r, back) { const m = new THREE.Group(), a = new THREE.Mesh(this.gShot, toon({ color: '#69dba0', emissive: r.ch.col, ei: .35 })); m.add(a); this.add({ type: 'shot', own: r, s: r.s + (back ? -5 : 5), x: r.x, y: r.y, v: back ? -55 : 138, vx: back ? 0 : Math.sin(r.psi) * 138, vy: Math.sin(r.th) * 60, r: 2.8, life: 6, obj: m, spin: a, col: '#69dba0', hits: 1 }); }
   trap(r, s = r.s - 6, x = r.x, y = r.y, own = r) { const g = new THREE.Group(), m = toon({ color: '#8a7bd8', emissive: '#4a3aa8', ei: .3 }); for (const [a, b, c, q] of [[0, 0, 0, 1.7], [1.6, -.2, 0, 1.2], [-1.6, -.2, 0, 1.2], [.6, .9, 0, 1.2], [-.7, .7, .4, 1.1]]) { const h = new THREE.Mesh(new THREE.SphereGeometry(q, 14, 10), m); h.position.set(a, b, c); g.add(h); } for (const q of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.28, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffe04a' })); e.position.set(q * .6, .1, -1.6); g.add(e); } this.add({ type: 'trap', own, s, x, y, v: 0, r: 3, life: 40, obj: g, arm: .5, col: '#ffe04a', hits: 1 }); }
+  comet(r) { // ほうき星：動きは夢の特急と同じ仕組み（train）。com が立っている間は星の姿で、前の相手へ寄っていく
+    const R = this.race, n = R.racers.length, k = n > 1 ? (r.rank - 1) / (n - 1) : 1, c = makeComet(r.ch), u = c.userData, cols = [r.ch.col, r.ch.col2, 0xffd34d, 0xffffff]; r.com = true; r.train = lerp(4.5, 7, clamp((k - .5) * 2, 0, 1)); r.inv = 0; r.spin = r.dr = r.drT = r.lvl = 0; r.comX = r.x; if (!r.remote) r.v = Math.max(r.v, r.top * 1.2);
+    R.fx.ball(r.p, 0xffe28a, 1, 9, .5, .8); R.fx.ring(r.p, r.dir, 0xffd34d, 2, 13, .5); R.fx.burst(r.p, { n: 34, color: cols, speed: 26, size: 1.7, life: .7, k: K.star }); if (r === R.human) R.flash('#ffe9a0', .5);
+    R.fx.run(c, 14, (q, dt, e) => {
+      if (!r.com) { e.dead = true; R.fx.burst(r.p, { n: 28, color: cols, speed: 24, size: 1.6, life: .6, k: K.star }); return; } const f = r.f, s = Math.min(1, e.t * 6, .35 + r.train * 1.3); c.position.copy(r.p); c.up.copy(f.u); c.lookAt(v0.copy(r.p).add(r.dir)); c.scale.setScalar(Math.max(.01, s)); u.h.rotation.z = Math.sin(e.t * 9) * .22 - r.steer * .3; u.ring.scale.setScalar(1 + .12 * Math.sin(e.t * 22)); u.ring.rotation.z += dt * 5; u.T.forEach((m, i) => m.scale.set(1, 1, .85 + .25 * Math.sin(e.t * (31 + i * 9))));
+      if (Math.random() < dt * 45) R.fx.burst(v0.copy(r.p).addScaledVector(r.dir, -2), { n: 1, color: cols, speed: 13, size: 1.3, life: .8, k: K.star, spread: 2.6 });
+    });
+  }
   hook(r) { // たぐりの鎖：引き寄せて、追い越しざまに弾みをつける
     const R = this.race, o = this.pick(r, this.target(r)), E = this.ev, md = r.remote ? E.md : !o || o.prog - r.prog > 230 || o.safe ? 0 : o.shield > 0 ? 1 : 2; if (E) E.md = md; if (!md || !o) { r.boost(.9, 1.3); return; } if (md === 1) { o.shield = 0; R.on('guard', o); r.boost(.6, 1.25); return; }
     const n = 22, m = new THREE.InstancedMesh(new THREE.TorusGeometry(.42, .13, 6, 10), matAdd(0xffd34d, 1), n), q = new THREE.Object3D(); m.frustumCulled = false; o.slow = 1.5; o.slowK = .8; R.on('hook', o, r);
@@ -155,7 +174,7 @@ export class Items {
     return this.add({ type: 'fx', s: a, x: 0, y: 0, r: 0, life, obj: g, a, b, upd: (dt, e) => { for (const q of R.racers) { const k = tr.gap(q.s, a); if (k > 0 && k < b - a) { if (q !== r) { if (!q.safe) { q.slow = .2; q.slowK = slow; } } else q.wind = Math.max(q.wind, .2); } } upd?.(dt, e); }, end });
   }
   u10(r) { // 聖夜ルミフィア：時を止める
-    const R = this.race; R.flash('#ffffff', .85); R.stopT = 2.5; R.stopBy = r; for (const o of R.racers) if (o !== r && !o.done) { if (o.star > 0 || o.mochi > 0) continue; if (o.shield > 0) { o.shield = 0; continue; } o.freeze = 2.3; R.fx.ring(o.p, o.f.t, 0xdff4ff, 1, 6, .8); R.on('freeze', o, r); } r.boost(2.3, 1.3);
+    const R = this.race; R.flash('#ffffff', .85); R.stopT = 2.5; R.stopBy = r; for (const o of R.racers) if (o !== r && !o.done) { if (o.star > 0 || o.mochi > 0 || o.com) continue; if (o.shield > 0) { o.shield = 0; continue; } o.freeze = 2.3; R.fx.ring(o.p, o.f.t, 0xdff4ff, 1, 6, .8); R.on('freeze', o, r); } r.boost(2.3, 1.3);
     R.fx.run(null, 2.5, (k, dt) => { for (let i = 0; i < 3; i++) { const p = R.track.pos(r.s + 20 + Math.random() * 90, (Math.random() - .5) * 50, 14 + Math.random() * 12, V()); R.fx.burst(p, { n: 1, color: [0xffffff, 0xdff4ff, 0xffe28a], speed: 3, size: 1.5, life: 1.6, k: i ? K.glow : K.star, grav: 9 }); } });
   }
   u11(r) { // もちのー：巨大な餅

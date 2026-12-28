@@ -21,7 +21,7 @@ export class Racer {
     this.race = race; this.ch = ch; this.human = human; this.slot = slot; const [a, b, c, d, e] = ch.st;
     this.top = BASE * race.cls.k * (.962 + .0072 * a); this.acc = .62 + .105 * b; this.hnd = (1.2 + .062 * c) * Math.sqrt(race.cls.k); this.wt = .65 + .075 * d; this.tb = .74 + .052 * e;
     this.p = V(); this.f = {}; this.dir = V(); this.s = 0; this.prog = 0; this.x = this.y = 0; this.v = 0; this.psi = this.th = 0; this.kx = this.ky = 0; this.steer = this.pit = 0;
-    this.dr = 0; this.drT = 0; this.lvl = 0; this.bT = 0; this.bK = 1.3; this.spin = 0; this.spinD = 1; this.inv = 0; this.star = 0; this.shield = 0; this.slow = 0; this.slowK = 1; this.freeze = 0; this.rew = 0; this.fog = 0; this.ghost = 0; this.train = 0; this.mochi = 0; this.bolt = 0; this.shrink = 0; this.mag = 0; this.sizeK = 1;
+    this.dr = 0; this.drT = 0; this.lvl = 0; this.bT = 0; this.bK = 1.3; this.spin = 0; this.spinD = 1; this.inv = 0; this.star = 0; this.shield = 0; this.slow = 0; this.slowK = 1; this.freeze = 0; this.rew = 0; this.fog = 0; this.ghost = 0; this.train = 0; this.com = false; this.comX = 0; this.mochi = 0; this.bolt = 0; this.shrink = 0; this.mag = 0; this.sizeK = 1;
     this.trick = 0; this.trickW = 0; this.slip = 0; this.wind = 0; this.off = false; this.fe = 0; this.items = []; this.roul = 0; this.holdT = 0; this.rank = slot + 1; this.lap = 1; this.done = false; this.time = 0; this.hist = []; this.hT = 0; this.roll = 0; this.yawV = 0; this.uniMiss = 0; this.cast = 0; this.missT = 0; this.cape = 0; this.out = false; this.outT = 0; this.outD = 0; this.ok = 0; this.resc = 0; this.g = {};
     this.ai = { lane: (Math.random() - .5) * 1.1, ly: (Math.random() - .5) * .9, t: 0, tx: 0, ty: 0, use: 0, ex: 0, ey: 0, dOK: true, cut: null };
     this.last = {};
@@ -41,6 +41,7 @@ export class Racer {
     const R = this.race, tr = R.track, cd = R.state === 'count'; if (cd) { this.hover(dt, inp); return; }
     if (!this.done) this.time = R.time;
     for (const k of ['inv', 'star', 'shield', 'slow', 'fog', 'ghost', 'train', 'mochi', 'bolt', 'shrink', 'mag', 'trick', 'trickW', 'cast', 'wind', 'missT', 'freeze', 'cape']) if (this[k] > 0) this[k] = Math.max(0, this[k] - dt);
+    if (this.com) { if (this.rank <= 2 && this.train > 0) this.train = Math.max(0, this.train - dt * 1.6); if (this.train <= 0) { this.com = false; this.inv = 1.4; this.boost(.6, 1.25); } } // ほうき星：上位まで上がると早めに切れる
     if (this.rew > 0) { // 時間を巻き戻される
       this.rew -= dt; const n = this.hist.length; if (n > 1) { this.hbk = (this.hbk || 0) + dt * 15; while (this.hbk >= 1 && this.hist.length > 1) { this.hist.pop(); this.hbk--; } const h = this.hist[this.hist.length - 1], q = 1 - Math.exp(-14 * dt); this.place(lerp(this.prog, h[0], q), lerp(this.x, h[1], q), lerp(this.y, h[2], q)); this.psi = h[3]; this.v = this.top * .6; } if (this.rew <= 0) this.inv = 1; return;
     }
@@ -50,7 +51,10 @@ export class Racer {
     if ((this.hT += dt) > .1) { this.hT = 0; this.hist.push([this.prog, this.x, this.y, this.psi]); if (this.hist.length > 40) this.hist.shift(); }
     let sd = dt; if (this.freeze > 0) sd = dt * .1;
     let st = clamp(inp.steer, -1, 1), pi = clamp(inp.pitch, -1, 1); if (this.spin > 0) { this.spin = Math.max(0, this.spin - sd); st = pi = 0; }
-    if (this.train > 0) { st = clamp(-this.psi * 2 - this.x * .06 + this.f.k * this.v / this.hnd, -1.6, 1.6); pi = clamp(-this.y * .1, -1, 1); }
+    if (this.com && this.out) { const I = this.comI ||= {}; this.thinkCut(0, I, R.cpu, this.ai); if (this.human) this.ai.cut = null; st = I.steer; pi = I.pitch; }
+    else if (this.com) { // 近くの相手へ体当たりしに行く
+      let o = null, bg = 75; for (const q of R.racers) { const g = q.prog - this.prog; if (q !== this && !q.done && !q.out && !q.safe && g > 2 && g < bg) { bg = g; o = q; } } const W = this.f.w * .7, H = this.f.h * .6; this.comX = damp(this.comX, o ? clamp(o.x, -W, W) : 0, 3, sd); this.comY = damp(this.comY || 0, o ? clamp(o.y, -H, H) : 0, 3, sd); const e = clamp((this.comX - this.x) / 42, -.5, .5); st = clamp((e - this.psi) * 3 + tr.at(this.s + this.v * .1, this._ck ||= {}).k * this.v / this.hnd / 1.6, -1.6, 1.6); pi = clamp((this.comY - this.y) * .14, -1, 1);
+    } else if (this.train > 0) { st = clamp(-this.psi * 2 - this.x * .06 + this.f.k * this.v / this.hnd, -1.6, 1.6); pi = clamp(-this.y * .1, -1, 1); }
     this.steer = damp(this.steer, st, Math.abs(st) > Math.abs(this.steer) ? 11 : 15, sd); this.pit = damp(this.pit, pi, 10, sd);
     // --- ドリフト
     const canD = this.spin <= 0 && this.v > this.top * .45 && !this.train && this.freeze <= 0;
@@ -62,7 +66,7 @@ export class Racer {
     }
     // --- 向き
     const spd = clamp(this.v / this.top, 0, 1.4), auth = smooth(0, .35, spd) * (1.06 - .1 * spd);
-    let rate = this.steer * this.hnd; if (this.dr) rate = this.dr * this.hnd * (.86 + .62 * this.steer * this.dr); if (this.bolt > 0 || this.train > 0) rate *= 1.35; if (this.cape > 0) rate *= 1.22;
+    let rate = this.steer * this.hnd; if (this.dr) rate = this.dr * this.hnd * (.86 + .62 * this.steer * this.dr); if (this.bolt > 0 || this.train > 0) rate *= this.com ? 1.6 : 1.35; if (this.cape > 0) rate *= 1.22;
     this.yawV = rate; this.psi += rate * auth * sd;
     { // 手を離したら、コースの向きへやさしく戻す
       const free = 1 - Math.min(1, Math.abs(st) * 1.6), as = this.human ? R.assist : 1.2; const brave = this.bT > 0 || this.cape > 0 || this.star > 0; if (this.human && R.assist > 0 && !this.train && !this.out) { const g = R.assist > 2 ? .85 : .55; this.psi += this.f.k * this.v * sd * g * (this.dr ? .5 : 1); const e = Math.abs(this.x) / this.f.w; if (e > .72 && !brave && this.x * this.psi > 0) this.psi *= Math.exp(-(e - .72) * (R.assist > 2 ? 14 : 8) * sd * (this.dr ? .6 : 1)); } const aim = clamp(-this.x / this.f.w * .22, -.25, .25); if (this.out) { if (this.human && R.assist > 0 && !brave) { const q = tr.pos(this.s + 70, 0, 0, V()).sub(this.p), y = Math.atan2(q.dot(this.f.r), q.dot(this.f.t)), e = Math.atan2(Math.sin(y - this.psi), Math.cos(y - this.psi)); this.psi += e * (1 - Math.exp(-as * free * sd)); } } else if (!this.dr) this.psi += (aim - this.psi) * (1 - Math.exp(-as * free * sd));
@@ -72,8 +76,8 @@ export class Racer {
     // --- 速さ
     const over = Math.max(Math.abs(this.x) - this.f.w, (Math.abs(this.y) - this.f.h) * 1.2); this.off = over > 1.6;
     const bst = this.bT > 0, free = bst || this.star > 0 || this.cape > 0 || this.safe && this.inv <= 0; if (bst) this.bT -= sd; else this.bK = 1.2;
-    let vt = this.top * (1 + .0055 * this.fe) * (bst ? this.bK : 1) * (this.star > 0 ? 1.17 : 1) * (this.wind > 0 ? 1.16 : 1) * (this.train > 0 ? 1.62 : 1) * (this.bolt > 0 ? 1.45 : 1) * (this.mochi > 0 ? 1.13 : 1) * (this.ghost > 0 ? 1.12 : 1);
-    if (this.off && !free) vt *= this.out ? .45 : .7; if (this.cape > 0) vt *= 1.04; if (this.out) vt *= 1 - Math.max(0, this.dir.y) * .4; if (this.slow > 0 && !free) vt *= this.slowK; if (this.shrink > 0) vt *= .8; vt *= 1 - this.f.t.y * .09; if (inp.brake) vt *= .45; if (this.dr) vt *= .985; vt *= 1 - .035 * Math.abs(this.steer) * (this.dr ? 0 : 1); if (this.done) vt *= .82; if (this.spin > 0) vt *= .4;
+    let vt = this.top * (1 + .0055 * this.fe) * (bst ? this.bK : 1) * (this.star > 0 ? 1.17 : 1) * (this.wind > 0 ? 1.16 : 1) * (this.train > 0 ? this.com ? 1.7 : 1.62 : 1) * (this.bolt > 0 ? 1.45 : 1) * (this.mochi > 0 ? 1.13 : 1) * (this.ghost > 0 ? 1.12 : 1);
+    if (this.off && !free) vt *= this.out ? .45 : .7; if (this.cape > 0) vt *= 1.04; if (this.out) vt *= 1 - Math.max(0, this.dir.y) * .4; if (this.slow > 0 && !free) vt *= this.slowK; if (this.shrink > 0) vt *= .8; vt *= 1 - this.f.t.y * .09; if (inp.brake && !(this.train > 0)) vt *= .45; if (this.dr) vt *= .985; vt *= 1 - .035 * Math.abs(this.steer) * (this.dr ? 0 : 1); if (this.done) vt *= .82; if (this.spin > 0) vt *= .4;
     this.v += (vt - this.v) * (1 - Math.exp(-(this.v > vt ? (inp.brake ? 3 : 1.25) : bst || this.train || this.bolt ? 5 : this.acc) * sd));
     // --- 移動
     this.setDir(); const f = this.f; this.p.addScaledVector(this.dir, this.v * sd).addScaledVector(f.r, this.kx * sd).addScaledVector(f.u, this.ky * sd); this.kx *= Math.exp(-3.6 * sd); this.ky *= Math.exp(-3.6 * sd);
@@ -113,7 +117,7 @@ export class Racer {
   join(np) { // コースへ入り直す
     const R = this.race, tr = R.track, old = this.psi, gain = np - this.ok - this.outD; this.prog = np; this.s = mod(np, tr.L); this.out = false; tr.at(this.s, this.f); this.local(this.f); const d = this.dir, f = this.f; this.psi = Math.atan2(d.dot(f.r), d.dot(f.t)); this.th = Math.asin(clamp(d.dot(f.u), -.7, .7)); if (this.human) R.c.psi += this.psi - old; this.ok = np; if (gain > 40) R.on('short', this, Math.round(gain)); else R.on('join', this);
   }
-  rescue() { this.rx = clamp(this.x, -this.f.w * .6, this.f.w * .6); this.ry = 0; this.resc = 1.1; this.out = false; this.prog = this.ok; this.s = mod(this.ok, this.race.track.L); this.dr = this.drT = this.lvl = this.bT = this.cape = 0; this.ai.cut = null; this.race.on('rescue', this); }
+  rescue() { this.rx = clamp(this.x, -this.f.w * .6, this.f.w * .6); this.ry = 0; this.resc = 1.1; if (this.com) this.train = 0; this.out = false; this.prog = this.ok; this.s = mod(this.ok, this.race.track.L); this.dr = this.drT = this.lvl = this.bT = this.cape = 0; this.ai.cut = null; this.race.on('rescue', this); }
   dash() { if (this.fe < DASH || this.bT > .25 || this.spin > 0 || this.freeze > 0 || this.train > 0 || this.done) return; this.fe -= DASH; this.boost(1.05, 1.33); this.race.on('dash5', this); }
   swap() { if (this.items.length > 1) { this.items.reverse(); this.race.on('swapi', this); } }
   hover(dt, inp) { this.steer = damp(this.steer, inp.steer * .4, 6, dt); this.rev = inp.drift || inp.driftP; }
@@ -183,7 +187,7 @@ export class Racer {
     const ok = it => { switch (it) {
       case 'trap': case 'fake': return near(-70, -4) || a.use < -8; case 'gale': return near(-110, -15) || a.use < -8; case 'shot': return near(5, 70) && Math.abs(a.k) < .006 || a.use < -8; case 'bomb': return near(50, 125) || a.use < -8;
       case 'homing': case 'fog': case 'bell': return this.rank > 1 || a.use < -8; case 'hook': return near(25, 210) || a.use < -8; case 'steal': return R.racers.some(o => o !== this && o.prog > this.prog && o.items.length) || a.use < -6;
-      case 'boost': case 'cape': case 'triple': return !save && (it === 'cape' ? late || !next : Math.abs(a.k) < .007 || this.off); case 'star': return !save || this.rank > 5; case 'shield': return this.missT > 0 || C.smart < .3 && a.use < -3 || a.use < -14; case 'uni': return R.time > 12 && R.items.uniQuiet() && (this.rank > 1 || a.use < -7); default: return true; } };
+      case 'boost': case 'cape': case 'triple': return !save && (it === 'cape' ? late || !next : Math.abs(a.k) < .007 || this.off); case 'star': return !save || this.rank > 5; case 'shield': return this.missT > 0 || C.smart < .3 && a.use < -3 || a.use < -14; case 'comet': return this.rank > 2 || a.use < -6; case 'uni': return R.time > 12 && R.items.uniQuiet() && (this.rank > 1 || a.use < -7); default: return true; } };
     if (ok(this.items[0])) { inp.itemP = true; a.use = (1 + Math.random() * 2) * C.use; } else if (this.items.length > 1 && C.smart > Math.random() * .6 && ok(this.items[1])) { inp.swapP = true; a.use = .15; a.swT = R.time; }
   }
 }
