@@ -146,6 +146,7 @@ python3 -m http.server 8000
 
 | 場所 | 内容 |
 |---|---|
+| `tools/ver.py` | 公開前に版番号を付ける（`python3 tools/ver.py 1.3.1`）。前の版がブラウザに残っても新しい版が使われる |
 | `js/chars.js` | キャラクターの能力値、アイテム |
 | `js/stages.js` / `js/track.js` | コースの形としかけの配置 / コースの計算 |
 | `js/racer.js` | 飛行の物理、ドリフト、CPU（強さは `CPUS` の表） |
