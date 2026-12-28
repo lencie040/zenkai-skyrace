@@ -62,7 +62,7 @@ export class Flyer extends Racer {
     if (this.live) R.touchAll(this, dt); this.frame();
     if ((this.lkT -= dt) < 0) { this.lkT = .1; const k = AIM[this.items[0]]; this.lock = k ? R.items.aim(this, k, inp.back) : null; }
     if (inp.dashP) this.dash(); if (inp.swapP) this.swap();
-    if (this.roul > 0) { this.roul -= dt; if (inp.itemP && this.roul < 1) this.roul = 0; if (this.roul <= 0) { this.roul = 0; this.items.push(R.items.draw(this)); this.holdT = 0; R.on('got', this); } } else if (inp.itemP && this.items.length && this.spin <= 0 && this.freeze <= 0 && !this.train && !this.done) { R.items.use(this, inp.back); }
+    if (this.roul > 0) { this.roul -= dt; if (inp.itemP && this.roul < 1) this.roul = 0; if (this.roul <= 0) { this.roul = 0; this.items.push(R.items.draw(this)); this.holdT = 0; R.on('got', this); } } else if (inp.itemP && this.items.length && this.spin <= 0 && this.freeze <= 0 && !this.train && !this.done) { R.items.use(this, inp.back || inp.thr); }
     this.holdT += dt;
   }
 

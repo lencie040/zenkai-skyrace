@@ -19,7 +19,7 @@ export const rhUI = {
     const [R, buf] = await Promise.all([this.make(def, this.save.rlv, [this.save.char], this.save.char, k => bar?.style.setProperty('--v', k)), A.loadSong(S.id)]); if (!R) return; if (!buf && A.ctx) { this.fail(); return; } R.buf = buf; try { this.r.compile(R.scene, R.cam); } catch { } this.r.render(R.scene, R.cam); this.play();
   },
   // 曲を頭から始める（作り直さないので、やり直しもすぐ）
-  play() { const R = this.race, S = R.S; this.screen = 'race'; this.paused = false; this.endT = 1.5; ui.innerHTML = ''; $('#touch').hidden = !this.touch; this.input.pr.clear(); R.reset(); this.hud.rhythm(R); if (R.buf) this.audio.songPlay(R.buf, R.T, S.g); },
+  play() { const R = this.race, S = R.S; this.screen = 'race'; this.paused = false; this.endT = 1.5; ui.innerHTML = ''; $('#touch').hidden = !this.touch; this.input.pr.clear(); this.input.fg = this.touch ? [0, 0] : null; R.reset(); this.hud.rhythm(R); if (R.buf) this.audio.songPlay(R.buf, R.T, S.g); },
   rhHud(ok, gold) { this.hud.combo(this.race, ok, gold); },
   rhEnd() { const R = this.race, n = R.ch.rings.length; this.hud.msg(R.hits === n ? 'ぜんぶくぐった！' : 'フィニッシュ！'); this.audio.play(R.hits / n >= .5 ? 'finish' : 'lap'); if (R.hits / n >= .7) { R.fire(7); setTimeout(() => this.race === R && R.fire(6), 500); } },
   rhPause() {

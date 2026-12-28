@@ -6,6 +6,8 @@
 <title>全界スカイレース</title>
 <meta name="description" content="天鳥界の「飛」属性キャラクターが空を翔ける3Dレースゲーム">
 <meta name="theme-color" content="#1c2350">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/app/180.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="スカイレース">
 <link rel="icon" href="assets/icon/11.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@700;800&display=swap">
@@ -25,9 +27,9 @@
   <div id="dg"><i></i><i></i><i></i></div>
   <div id="warn"></div><div id="msg"></div><div id="cnt"></div><div id="feed"></div><div id="cut"></div><div id="wrong"></div><div id="intro"></div>
 </div>
-<div id="touch" hidden><div class="tpad"><i></i></div><button data-t="drift" class="tb drift">ドリフト</button><button data-t="item" class="tb item" aria-label="アイテム"><span id="ti">アイテム</span></button><button data-t="back" class="tb back">後ろ</button><button data-t="dash" class="tb dash">羽ダッシュ</button><button data-t="swap" class="tb swap">入替</button><button class="tb pause" id="tpause" aria-label="一時停止">Ⅱ</button></div>
+<div id="touch" hidden><div class="tz"></div><div class="dz" data-t="drift"></div><div class="tpad"><i></i></div><button data-t="drift" class="tb drift">ドリフト</button><button data-t="item" class="tb item" aria-label="アイテム"><span id="ti"></span></button><button data-t="back" class="tb back">後ろ</button><button data-t="dash" class="tb dash" hidden><svg viewBox="0 0 64 64" fill="none" stroke="#1c2350" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><g transform="translate(32 31) rotate(24)"><path d="M0 24C-14 11-13-11 3-26 14-10 13 12 0 24Z" fill="#ffd34d"/><path d="M0 28 2-10M0 10-7 2M0 4 8-5"/></g></svg><span>ダッシュ</span></button><button data-t="swap" class="tb swap" aria-label="アイテムの入れ替え" hidden><span id="ts"></span></button><button class="tb pause" id="tpause" aria-label="一時停止">Ⅱ</button></div>
 <div id="ui"></div>
-<div id="rot"><p>画面を横向きにしてください</p></div>
+<div id="rot"><div><b>スマホを横に向けてください</b><p>横にしても変わらないときは、画面の向きのロックを外してください。</p><button hidden>全画面の横向きで遊ぶ</button></div></div>
 <noscript>このゲームにはJavaScriptが必要です。</noscript>
 <script type="module" src="js/main.js"></script>
 </body>

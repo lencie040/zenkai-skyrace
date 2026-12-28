@@ -21,17 +21,19 @@ const $ = s => document.querySelector(s), ui = $('#ui'), KEY = 'zenkai-skyrace';
 
 class App {
   constructor() {
-    this.save = Object.assign({ char: 1, stage: 0, cup: 0, lv: 1, cpu: 1, assist: 1.1, inv: false, vol: .7, mus: .7, se: .7, lag: 0, mouse: false, hs: 1, flash: true, gfx: 1, res: 2, best: {}, ta: {}, ghost: true, arena: 0, btT: 1, bt: {}, mir: false }, (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } })());
+    this.save = Object.assign({ char: 1, stage: 0, cup: 0, lv: 1, cpu: 1, assist: 1.1, inv: false, vol: .7, mus: .7, se: .7, lag: 0, mouse: false, sens: 1, full: true, hs: 1, flash: true, gfx: 1, res: matchMedia('(pointer:coarse)').matches ? 1 : 2, best: {}, ta: {}, ghost: true, arena: 0, btT: 1, bt: {}, mir: false }, (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } })());
     this.mobile = matchMedia('(pointer:coarse)').matches; this.touch = this.mobile || new URLSearchParams(location.search).has('touch'); document.body.classList.toggle('touch', this.touch); this.audio = new Audio(this.save); this.hud = new Hud(this); this.input = new Input(this); this.nav = new Nav(this, ui); this.size(); this.screen = 'boot'; this.race = null; this.paused = false; this.auto = false; Q.gfx = this.save.gfx; Q.res = this.save.res; this.pr = pixels(devicePixelRatio, this.mobile); this.ft = 16;
     const r = this.r = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: true, powerPreference: 'high-performance' }); r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; this.resize(); addEventListener('resize', () => this.resize());
-    this.input.bindTouch($('#touch')); $('#tpause').onclick = () => this.pause(); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.screen === 'race' && !this.paused && !this.auto && !this.race?.net) this.pause(); this.audio.ctx?.suspend(); } else this.audio.ctx?.resume(); });
-    ui.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { this.audio.init(); this.audio.play(b.classList.contains('a') ? 'ok' : 'ui'); } });
+    this.input.bindTouch($('#touch')); $('#tpause').addEventListener('pointerup', () => this.pause()); $('#rot button').hidden = !document.fullscreenEnabled; $('#rot button').onclick = () => this.full(true); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.screen === 'race' && !this.paused && !this.auto && !this.race?.net) this.pause(); this.audio.ctx?.suspend(); } else this.audio.ctx?.resume(); });
+    ui.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { this.full(); this.audio.init(); this.audio.play(b.classList.contains('a') ? 'ok' : 'ui'); } });
     let l = performance.now(); const f = t => { requestAnimationFrame(f); const dt = Math.min(.05, (t - l) / 1000); l = t; this.frame(dt); }; requestAnimationFrame(f);
   }
+  // スマホ（対応しているブラウザ）では、全画面にして横向きに固定する
+  full(f) { if (!this.mobile || !document.fullscreenEnabled || document.fullscreenElement || !this.save.full && !f) return; document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => { }); }
   store() { try { localStorage.setItem(KEY, JSON.stringify(this.save)); } catch { } }
   resize() { const w = innerWidth, h = innerHeight; this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false); this.hpx = h * this.pr; for (const c of [this.race?.cam, this.show?.cam]) if (c) { c.aspect = w / h; c.updateProjectionMatrix(); } this.race?.fx?.resize(this.hpx, this.race.cam.fov); }
   frame(dt) {
-    if (dt > 0 && this.screen === 'race' && !document.hidden) { this.ft += (dt * 1000 - this.ft) * .03; if (this.ft > 21 && this.pr > minPixels(devicePixelRatio, this.mobile) && (this.slowT = (this.slowT || 0) + dt) > 2) { this.pr *= .85; this.slowT = 0; this.ft = 16; this.resize(); } else if (this.ft < 20) this.slowT = 0; }
+    if (dt > 0 && this.screen === 'race' && !document.hidden) { this.ft += (dt * 1000 - this.ft) * .03; if (this.ft > 21 && this.pr > minPixels(devicePixelRatio, this.mobile) && (this.slowT = (this.slowT || 0) + dt) > (this.ft > 30 ? .7 : 2)) { this.pr *= this.ft > 30 ? .72 : .85; this.slowT = 0; this.ft = 16; this.resize(); } else if (this.ft < 20) this.slowT = 0; }
     if (this.race?.net && !this.auto) this.netStep(); else this.step(dt); this.nav.poll(dt); if (!this.paused || (this.idle = (this.idle || 0) + 1) % 6 === 0) this.draw(); // 一時停止中は描き直しを減らして熱を抑える
   }
   step(dt) {

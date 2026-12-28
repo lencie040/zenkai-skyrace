@@ -95,7 +95,7 @@ export class Racer {
     // --- アイテム
     if (inp.dashP) this.dash(); if (inp.swapP) this.swap();
     if (this.roul > 0) { this.roul -= dt; if (inp.itemP && this.roul < 1.1) this.roul = 0; if (this.roul <= 0) { this.roul = 0; this.items.push(R.items.draw(this)); this.holdT = 0; R.on('got', this); } }
-    else if (inp.itemP && this.items.length && this.spin <= 0 && this.freeze <= 0 && !this.train && !this.done) R.items.use(this, inp.back);
+    else if (inp.itemP && this.items.length && this.spin <= 0 && this.freeze <= 0 && !this.train && !this.done) R.items.use(this, inp.back || inp.thr);
     this.holdT += dt;
   }
   local(g) { const dx = this.p.x - g.p.x, dy = this.p.y - g.p.y, dz = this.p.z - g.p.z; this.x = dx * g.r.x + dy * g.r.y + dz * g.r.z; this.y = dx * g.u.x + dy * g.u.y + dz * g.u.z; }
