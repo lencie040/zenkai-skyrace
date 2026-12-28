@@ -1,10 +1,9 @@
 // リズムモードの画面：曲選び、演奏中の表示、結果
-import { CHAR } from './chars.js';
 import { STAGES } from './stages.js';
 import { SONGS, LV, chart, rankOf } from './songs.js';
 const $ = s => document.querySelector(s), ui = $('#ui'), press = (q, f) => ui.querySelectorAll(q).forEach(b => b.setAttribute('aria-pressed', f(b)));
 const seg = (a, L, v) => `<div class="seg">${L.map((n, i) => `<button data-a="${a}" data-i="${i}" aria-pressed="${i === v}">${n}</button>`).join('')}</div>`, again = (e, c) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); }, sec = t => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
-const jak = S => `<span class="jk" style="--c:${CHAR[S.ch].col}"><img class="ph" src="assets/stage/${STAGES[S.st].id}.webp" alt=""><img class="fc" src="assets/icon/${S.ch}.webp" alt=""></span>`, badge = b => b ? `<em class="rb r${rankOf(b[0] / b[1])[0]}">${rankOf(b[0] / b[1])}</em>` : '<em class="rb no">－</em>';
+const jak = S => `<span class="jk"><img class="ph${S.fl ? ' fl' : ''}" src="assets/stage/${STAGES[S.st].id}.webp" alt=""></span>`, badge = b => b ? `<em class="rb r${rankOf(b[0] / b[1])[0]}">${rankOf(b[0] / b[1])}</em>` : '<em class="rb no">－</em>';
 const songDef = S => ({ ...STAGES[S.st], name: S.name, sub: 'リズム', laps: 1, cuts: [], rh: S, song: null });
 export const rhUI = {
   songs() {
