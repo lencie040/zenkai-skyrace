@@ -1,6 +1,6 @@
 import { CHAR, ITEMS, ICON } from './chars.js';
 import { DR, DRCOL, BASE } from './racer.js';
-import { keyOf } from './stages.js';
+import { keyOf, nameR } from './stages.js';
 const $ = id => document.getElementById(id);
 export const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 export const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), who = r => r.name || r.ch.name;
@@ -32,7 +32,7 @@ export class Hud {
   // スタート前のコース紹介。しかけと操作を伝えて、カウントが始まったら引っこむ
   intro(def, dev) {
     const K = dev === 'touch' ? [['左がわ', '指を置いて、動かしたい方へすべらせる'], ['右がわ', '曲がりながら押し続けて離すとターボ'], ['アイテム', '押すと使う。下へはらうと後ろへ']] : dev === 'pad' ? [['スティック', '上下左右に動く'], ['A', '曲がりながら押し続けて離すとターボ'], ['X', 'アイテム'], ['R1', '羽ダッシュ']] : [['矢印キー', '上下左右に動く'], ['Space', '曲がりながら押し続けて離すとターボ'], ['E', 'アイテム'], ['F', '羽ダッシュ']];
-    const pad = dev === 'pad'; document.querySelector('.ikey').textContent = pad ? 'X' : 'E'; document.querySelector('.fe kbd').textContent = pad ? 'R1' : 'F'; $('hud').className = 'pre'; $('intro').innerHTML = `<div class="c"><small>${def.sub}${def.laps ? `　全${def.laps}周` : ''}</small><strong>${def.name}${def.mir ? '<i class="mr">ミラー</i>' : ''}</strong><p><b>${def.gim}</b>${def.gimText}</p></div><div class="k">${K.map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('')}</div>`;
+    const pad = dev === 'pad'; document.querySelector('.ikey').textContent = pad ? 'X' : 'E'; document.querySelector('.fe kbd').textContent = pad ? 'R1' : 'F'; $('hud').className = 'pre'; $('intro').innerHTML = `<div class="c"><small>${def.sub}${def.laps ? `　全${def.laps}周` : ''}</small><strong>${nameR(def)}${def.mir ? '<i class="mr">ミラー</i>' : ''}</strong><p><b>${def.gim}</b>${def.gimText}</p></div><div class="k">${K.map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('')}</div>`;
   }
   ready() { $('hud').className = 'cd'; }
   go() { $('hud').className = ''; $('intro').innerHTML = ''; }

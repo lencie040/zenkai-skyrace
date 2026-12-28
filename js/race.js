@@ -12,6 +12,7 @@ import { LANDS, marshmallow, chocoFall, pendulum, iceRing, PEND, PENDR, ICER } f
 import { gimmicks2 } from './lands2.js';
 import { gimmicks3 } from './lands3.js';
 import { gimmicks4 } from './lands4.js';
+import { gimmicks5 } from './lands5.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M4 = new THREE.Matrix4(), v1 = V(), v2 = V(), v3 = V(), qr = new THREE.Quaternion(), qy = new THREE.Quaternion(), AY = V(0, 1, 0), AZ = V(0, 0, 1);
 const FMAX = 260, FP = 5.2;
 
@@ -98,7 +99,7 @@ export class Race {
     (def.chocos || []).forEach(([s, x, hw, amp, ph]) => { const f = fw(s), o = mover({ type: 'choco', tall: true, s: s * tr.L, r: hw, x: 0, y: 0, x0: x * f.w, xy: t => [o.x0 + Math.sin(t * .75 + ph * 6.283) * amp, 0] }, chocoFall(f.h, hw)); });
     (def.pends || []).forEach(([s, ph, spd]) => { const f = fw(s), a = Math.asin(Math.min(.62, (f.w - 1.5) / PEND)), o = mover({ type: 'pend', s: s * tr.L, r: PENDR, x: 0, y: 0, ang: t => a * Math.sin(t * spd + ph * 6.283), xy: t => { const q = o.ang(t); return [Math.sin(q) * PEND, PEND * (1 - Math.cos(q))]; } }, pendulum(f.w, f.h)); });
     (def.hoops || []).forEach(([s, x, y, ax, ay, ph]) => { const f = fw(s), o = mover({ type: 'hoop', s: s * tr.L, r: ICER[0], x: 0, y: 0, xy: t => { const q = t * .95 + ph * 6.283; return [x * f.w + Math.cos(q) * ax, y * f.h + Math.sin(q) * ay]; } }, iceRing()); });
-    gimmicks2(this, def, mover); gimmicks3(this, def, mover); gimmicks4(this, def, mover); this.hoops = this.movers.filter(o => ['hoop', 'gate', 'wall', 'snake', 'clam', 'drip'].includes(o.type)); this.moving = this.movers.filter(o => ['pend', 'choco', 'volt', 'drop', 'dango', 'beam', 'slice'].includes(o.type));
+    gimmicks2(this, def, mover); gimmicks3(this, def, mover); gimmicks4(this, def, mover); gimmicks5(this, def, mover); this.hoops = this.movers.filter(o => ['hoop', 'gate', 'wall', 'snake', 'clam', 'drip', 'eq', 'ink', 'mirror'].includes(o.type)); this.moving = this.movers.filter(o => ['pend', 'choco', 'volt', 'drop', 'dango', 'beam', 'slice', 'cho'].includes(o.type));
     this.trains = []; if (def.trains) { const L = tr.L; this.tx = s => { const f = tr.at(s, this._t ||= {}), a = s / L * 6.283; return [Math.sin(a * 4) * f.w * (def.mir ? -.5 : .5), Math.sin(a * 6 + 1) * f.h * .4]; };
       for (const sd of [-1.7, 1.7]) { const pts = []; for (let i = 0; i < 420; i++) { const s = i / 420 * L, [x, y] = this.tx(s); pts.push(tr.pos(s, x + sd, y - 3, V())); } const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 1300, .13, 4, true), matAdd(0xffe08a, .8)); m.frustumCulled = false; scene.add(m); }
       { const n = Math.floor(L / 5), im = new THREE.InstancedMesh(new THREE.BoxGeometry(4.6, .16, .7), matAdd(0xff9ad0, .4), n); for (let i = 0; i < n; i++) { const s = i * 5, f = tr.at(s), [x, y] = this.tx(s); M4.makeBasis(f.r, f.u, f.t.clone().negate()); M4.setPosition(tr.pos(s, x, y - 3.1, v1)); im.setMatrixAt(i, M4); } im.frustumCulled = false; scene.add(im); }
