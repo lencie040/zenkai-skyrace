@@ -4,6 +4,7 @@ import { CHAR, ITEMS } from './chars.js';
 import { stageOf, keyOf } from './stages.js';
 import { Race } from './race.js';
 import { Battle } from './battle.js';
+import { Rhythm } from './rhythm.js';
 import { ARENAS } from './arenas.js';
 import { BASE } from './racer.js';
 import { Hud, fmt, who } from './hud.js';
@@ -13,13 +14,14 @@ import { Q, pixels, minPixels } from './quality.js';
 import { Post } from './post.js';
 import { menuUI } from './menu.js';
 import { roomUI } from './room.js';
+import { rhUI } from './rmenu.js';
 import { Nav } from './nav.js';
 import { getGhost } from './ghost.js';
 const $ = s => document.querySelector(s), ui = $('#ui'), KEY = 'zenkai-skyrace';
 
 class App {
   constructor() {
-    this.save = Object.assign({ char: 1, stage: 0, cup: 0, lv: 1, cpu: 1, assist: 1.1, inv: false, vol: .7, mus: .7, se: .7, hs: 1, flash: true, gfx: 1, res: 2, best: {}, ta: {}, ghost: true, arena: 0, btT: 1, bt: {}, mir: false }, (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } })());
+    this.save = Object.assign({ char: 1, stage: 0, cup: 0, lv: 1, cpu: 1, assist: 1.1, inv: false, vol: .7, mus: .7, se: .7, lag: 0, mouse: false, hs: 1, flash: true, gfx: 1, res: 2, best: {}, ta: {}, ghost: true, arena: 0, btT: 1, bt: {}, mir: false }, (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } })());
     this.mobile = matchMedia('(pointer:coarse)').matches; this.touch = this.mobile || new URLSearchParams(location.search).has('touch'); document.body.classList.toggle('touch', this.touch); this.audio = new Audio(this.save); this.hud = new Hud(this); this.input = new Input(this); this.nav = new Nav(this, ui); this.size(); this.screen = 'boot'; this.race = null; this.paused = false; this.auto = false; Q.gfx = this.save.gfx; Q.res = this.save.res; this.pr = pixels(devicePixelRatio, this.mobile); this.ft = 16;
     const r = this.r = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: true, powerPreference: 'high-performance' }); r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; this.resize(); addEventListener('resize', () => this.resize());
     this.input.bindTouch($('#touch')); $('#tpause').onclick = () => this.pause(); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.screen === 'race' && !this.paused && !this.auto && !this.race?.net) this.pause(); this.audio.ctx?.suspend(); } else this.audio.ctx?.resume(); });
@@ -33,7 +35,7 @@ class App {
     if (this.race?.net && !this.auto) this.netStep(); else this.step(dt); this.nav.poll(dt); if (!this.paused || (this.idle = (this.idle || 0) + 1) % 6 === 0) this.draw(); // 一時停止中は描き直しを減らして熱を抑える
   }
   step(dt) {
-    const R = this.race, inp = this.input.read(); if (R && R.state !== 'load' && !this.paused && (this.auto ? this.screen !== 'select' && this.screen !== 'room' : this.screen === 'race' || this.screen === 'result')) { const n = dt > .024 ? 2 : 1; for (let i = 0; i < n; i++) { R.update(dt / n, inp); inp.driftP = inp.itemP = inp.swapP = inp.dashP = false; } if (!this.auto) { this.hud.update(dt); const h = R.human; this.audio.engine(Math.min(1.6, h.v / BASE), h.dr, R.state === 'race' && !h.done); if (R.state === 'race' && h.done && this.screen === 'race' && (this.endT -= dt) < 0) this.results(); } } else this.audio.engine(0, 0, false);
+    const R = this.race, inp = this.input.read(), aim = this.screen === 'race' && !this.paused && !this.auto && !!R && (R.rh || this.save.mouse) && this.input.m.on; if (aim !== this.aimC) document.body.classList.toggle('aim', this.aimC = aim); if (R && R.state !== 'load' && !this.paused && (this.auto ? this.screen !== 'select' && this.screen !== 'room' : this.screen === 'race' || this.screen === 'result')) { const n = dt > .024 ? 2 : 1; for (let i = 0; i < n; i++) { R.update(dt / n, inp); inp.driftP = inp.itemP = inp.swapP = inp.dashP = false; } if (!this.auto) { const h = R.human; if (R.rh) this.hud.rhUpdate(dt, R); else this.hud.update(dt); this.audio.engine(Math.min(1.6, h.v / BASE), h.dr, R.state === 'race' && !h.done && !R.rh); if (R.state === 'race' && h.done && this.screen === 'race' && (this.endT -= dt) < 0) this.results(); } } else this.audio.engine(0, 0, false);
     if (this.show && this.screen === 'select') this.turn(dt);
   }
   draw() { if (this.screen === 'select' && this.show) this.r.render(this.show.scene, this.show.cam); else if (this.race && this.race.state !== 'load' && this.screen !== 'room') this.shot(this.race.scene, this.race.cam); }
@@ -46,11 +48,11 @@ class App {
   look() {
     const g = Q.gfx !== this.save.gfx, p = Q.res !== this.save.res; Q.gfx = this.save.gfx; Q.res = this.save.res; this.pr = pixels(devicePixelRatio, this.mobile); this.ft = 16; this.slowT = 0; this.resize(); const R = this.race; if (R && R.state !== 'load') { if (g || p) R.view(); if (p) R.lod(); }
   }
-  onKey(e) { if (e.code === 'Escape') this.nav.back(); else if (e.code === 'KeyP' && this.screen === 'race') this.pause(); }
+  onKey(e) { if (e.code === 'Escape') this.nav.back(); else if (e.code === 'KeyP' && this.screen === 'race') this.pause(); else if (e.code === 'KeyR' && this.race?.rh && (this.screen === 'race' || this.screen === 'result') && !this.menu) this.play(); }
 
   // ---- レースの準備 ----
   async make(def, lv, ids, me, onP, ros) {
-    const tk = this.tk = {}; const old = this.race; this.race = null; old?.dispose(); const R = new (def.arena ? Battle : Race)(this, def, lv); try { await R.build(ids, me, CHAR, onP, ros); } catch (e) { console.error(e); if (this.tk === tk) this.fail(e); return null; } if (this.tk !== tk) { R.dispose(); return null; } this.race = R; R.cam.aspect = innerWidth / innerHeight; R.cam.updateProjectionMatrix(); R.fx.resize(this.hpx, R.cam.fov); return R;
+    const tk = this.tk = {}; const old = this.race; this.race = null; old?.dispose(); const R = new (def.rh ? Rhythm : def.arena ? Battle : Race)(this, def, lv); try { await R.build(ids, me, CHAR, onP, ros); } catch (e) { console.error(e); if (this.tk === tk) this.fail(e); return null; } if (this.tk !== tk) { R.dispose(); return null; } this.race = R; R.cam.aspect = innerWidth / innerHeight; R.cam.updateProjectionMatrix(); R.fx.resize(this.hpx, R.cam.fov); return R;
   }
   async start(i) {
     this.auto = false; this.paused = this.solo = false; this.stageI = i; const def = this.bt ? ARENAS[i] : stageOf(i, this.save.mir), me = this.save.char; this.screen = 'load'; this.hud.show(false); this.loading(def); this.audio.music(null); await new Promise(r => setTimeout(r, 60));
@@ -76,5 +78,5 @@ class App {
     }
   }
 }
-Object.assign(App.prototype, menuUI, roomUI);
+Object.assign(App.prototype, menuUI, roomUI, rhUI);
 const app = window.__app = new App(), inv = new URLSearchParams(location.search).get('room'); app.title(); if (/^\d{5}$/.test(inv || '')) app.online('', inv);

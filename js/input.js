@@ -1,9 +1,18 @@
-// 操作：キーボード・ゲームパッド・タッチ
+// 操作：キーボード・ゲームパッド・タッチ・マウス
 export class Input {
   constructor(app) {
     this.app = app; this.k = new Set(); this.pr = new Set(); this.tx = this.ty = 0; this.tb = {}; this.gpPrev = [];
     addEventListener('keydown', e => { if (e.target.matches?.('input,select')) return; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) && app.screen === 'race') e.preventDefault(); if (!e.repeat) { this.pr.add(e.code); app.audio.init(); app.onKey(e); } this.k.add(e.code); });
-    addEventListener('keyup', e => this.k.delete(e.code)); addEventListener('blur', () => this.k.clear());
+    addEventListener('keyup', e => this.k.delete(e.code)); addEventListener('blur', () => { this.k.clear(); this.mb.clear(); }); this.bindMouse();
+  }
+  // マウス：m は画面のどこを指しているか（左右・上下とも -1〜1）。リズムでは指でなぞっても同じ値が動く
+  bindMouse() {
+    const m = this.m = { x: 0, y: 0, on: false }, app = this.app, mb = this.mb = new Set(), c1 = v => Math.max(-1, Math.min(1, v)), play = () => app.screen === 'race' && !app.paused, aim = () => play() && (app.race?.rh || app.save.mouse), put = e => { m.x = e.clientX / innerWidth * 2 - 1; m.y = 1 - e.clientY / innerHeight * 2; }; let id = null, ox = 0, oy = 0;
+    addEventListener('pointermove', e => { if (e.pointerType === 'touch') { if (e.pointerId !== id) return; m.x = c1(m.x + (e.clientX - ox) / innerWidth * 3); m.y = c1(m.y - (e.clientY - oy) / innerHeight * 3); ox = e.clientX; oy = e.clientY; } else { if (e.movementX || e.movementY || !m.seen) m.on = m.seen = true; put(e); } });
+    addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { if (play() && app.race?.rh && !e.target.closest('button')) { id = e.pointerId; ox = e.clientX; oy = e.clientY; const [x, y] = app.race.spot(); m.x = x; m.y = y; m.on = true; app.audio.init(); } return; } put(e); if (aim() && !e.target.closest('button')) { mb.add(e.button); this.pr.add('m:' + e.button); if (e.button === 1) e.preventDefault(); } });
+    const up = e => { if (e.pointerId === id) id = null; mb.delete(e.button); if (!e.buttons) mb.clear(); }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    // 2つ目のボタンは pointerdown が来ないので mousedown でも受ける
+    addEventListener('mousedown', e => { if (aim() && !e.target.closest('button') && !mb.has(e.button)) { mb.add(e.button); this.pr.add('m:' + e.button); } if (e.button === 1 && aim()) e.preventDefault(); }); addEventListener('mouseup', e => mb.delete(e.button)); addEventListener('contextmenu', e => { if (aim()) e.preventDefault(); }); addEventListener('wheel', e => { if (aim() && !app.race.rh && Math.abs(e.deltaY) > 3 && performance.now() - (this.wh || 0) > 350) { this.wh = performance.now(); this.pr.add('m:w'); } }, { passive: true });
   }
   bindTouch(root) {
     const pad = root.querySelector('.tpad'), nub = pad.querySelector('i'); let id = null, ox = 0, oy = 0; const mv = e => { const R = pad.clientWidth * .34, dx = e.clientX - ox, dy = e.clientY - oy, d = Math.hypot(dx, dy), k = d > R ? R / d : 1; this.tx = dx * k / R; this.ty = -dy * k / R; nub.style.transform = `translate(${dx * k}px,${dy * k}px)`; };
@@ -14,6 +23,9 @@ export class Input {
     const k = this.k, h = (...c) => c.some(x => k.has(x)), p = (...c) => c.some(x => this.pr.has(x)); let st = (h('ArrowRight', 'KeyD') ? 1 : 0) - (h('ArrowLeft', 'KeyA') ? 1 : 0), pi = (h('ArrowUp', 'KeyW') ? 1 : 0) - (h('ArrowDown', 'KeyS') ? 1 : 0), dr = h('Space', 'ShiftLeft', 'ShiftRight'), dp = p('Space', 'ShiftLeft', 'ShiftRight'), it = p('KeyE', 'KeyZ', 'Enter'), bk = h('KeyQ', 'KeyC'), sw = p('KeyR', 'KeyX'), ds = p('KeyF', 'KeyV'), any = this.pr.size > 0;
     if (Math.abs(this.tx) + Math.abs(this.ty) > .1) { st += this.tx * 1.15; pi += Math.abs(this.ty) > .22 ? this.ty : 0; } if (this.tb.drift) dr = true; if (p('t:drift')) dp = true; if (p('t:item')) it = true; if (this.tb.back) bk = true; if (p('t:swap')) sw = true; if (p('t:dash')) ds = true;
     const g = [...(navigator.getGamepads?.() || [])].find(Boolean); if (g) { const dz = v => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84, b = i => g.buttons[i]?.pressed, e = i => b(i) && !this.gpPrev[i]; st += dz(g.axes[0] || 0) + (b(15) ? 1 : 0) - (b(14) ? 1 : 0); pi += -dz(g.axes[1] || 0) + (b(12) ? 1 : 0) - (b(13) ? 1 : 0); if (b(0) || b(7)) dr = true; if (e(0) || e(7)) dp = true; if (e(1) || e(2) || e(6)) it = true; if (e(4)) sw = true; if (e(5)) ds = true; if (b(3)) bk = true; if (e(9)) this.app.pause(); if (g.buttons.some((x, i) => x.pressed && !this.gpPrev[i])) any = true; this.gpPrev = g.buttons.map(x => x.pressed); }
-    this.pr.clear(); if (this.app.save.inv) pi = -pi; return { steer: Math.max(-1, Math.min(1, st)), pitch: Math.max(-1, Math.min(1, pi)), drift: dr, driftP: dp, itemP: it, swapP: sw, dashP: ds, back: bk, any, brake: false };
+    if (Math.abs(st) + Math.abs(pi) > .3) this.m.on = false; if (this.app.save.inv) pi = -pi; const R = this.app.race;
+    if (this.app.save.mouse && !this.app.touch && R && !R.rh) { if (this.mb.has(0)) dr = true; if (p('m:0')) dp = true; if (p('m:2')) it = true; if (p('m:1')) ds = true; if (p('m:w')) sw = true; if (this.m.on && R.human?.p) { const [x, y] = this.spot(R), z = (v, d, w) => Math.abs(v) < d ? 0 : (v - Math.sign(v) * d) / w; st += z(this.m.x - x, .035, .42); pi += z(this.m.y - y, .05, .55); } } // 通常レース：キャラクターから見たポインターの向きへ曲がる
+    this.pr.clear(); return { steer: Math.max(-1, Math.min(1, st)), pitch: Math.max(-1, Math.min(1, pi)), drift: dr, driftP: dp, itemP: it, swapP: sw, dashP: ds, back: bk, any, brake: false, ptr: this.m };
   }
+  spot(R) { const v = this.sv ||= R.human.p.clone(); v.copy(R.human.p).project(R.cam); return v.z > 1 || !isFinite(v.x) ? [0, 0] : [Math.max(-.6, Math.min(.6, v.x)), Math.max(-.6, Math.min(.6, v.y))]; }
 }
