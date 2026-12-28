@@ -31,12 +31,13 @@ export class Race {
     const { scene, def } = this, th = def.th; this.track = new Track(def); const tr = this.track; scene.fog = new THREE.Fog(th.fog, th.fogN, th.fogF);
     const sun = new THREE.DirectionalLight(th.sun, Math.PI * th.sunI); sun.position.set(...th.sunDir).multiplyScalar(100); this.sunDir = V(...th.sunDir).normalize(); this.sun = sun; scene.add(sun, sun.target, new THREE.HemisphereLight(th.skyL, th.gndL, Math.PI * th.hemi)); TOON.uRimCol.value.set(th.rim);
     this.view(); this.fx = new Fx(scene); this.items = new Items(this); this.gimmicks();
-    this.racers = ids.map((id, i) => { const q = ros?.[i], r = new Racer(this, chars[id], i, q ? i === playerId : id === playerId); if (q) { r.own = q.own; r.remote = q.own !== this.net.pid; r.name = q.name; r.cpuLv = q.lv; if (!q.name) r.cpu = CPUS[q.lv]; } return r; }); this.human = this.racers.find(r => r.human);
+    this.racers = ids.map((id, i) => this.enlist(new Racer(this, chars[id], i, ros ? i === playerId : id === playerId), ros?.[i])); this.human = this.racers.find(r => r.human);
     await this.crew(onProg);
     if (ros) for (const r of this.racers) if (r.name && !r.human) this.plate(r);
     this.racers.forEach((r, i) => { r.place(-7 - i * 5.2, this.ta ? 0 : (i % 2 ? 1 : -1) * 5, i % 4 < 2 ? -1.5 : 2); r.idx = i; }); if (this.ta) { this.human.items = ['triple']; this.rec = new Recorder(); const g = this.app.ghostData; this.ghost = await Ghost.load(g, g && chars[g.c], tr.L); if (this.ghost) scene.add(this.ghost.m.root); }
     if (Q.res > 2) this.lod(); this.shadows(); this.state = 'intro'; this.introT = 0; this.updateRanks(); for (const r of this.racers) this.visual(r, .016);
   }
+  enlist(r, q) { if (q) { r.own = q.own; r.remote = q.own !== this.net.pid; r.name = q.name; r.cpuLv = q.lv; if (!q.name) r.cpu = CPUS[q.lv]; } return r; } // 出走表の内容を走者につける
   // キャラクターのモデル、守りの泡、風の線、足もとの目印
   async crew(onProg) {
     const { scene } = this, ids = this.racers;
@@ -51,7 +52,7 @@ export class Race {
   // 背景とコースを、いまのグラフィック設定で作る（レース中の切りかえにも使う）
   view() {
     if (this.world) { this.world.removeFromParent(); this.world.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material].flat()) m?.dispose(); }); }
-    this.world = new THREE.Group(); this.scene.add(this.world); this.decor = scenery(this.world, this.def, this.track); this.world.add(buildTrackMesh(this.track, this.def.th)); this.world.updateMatrixWorld(true); this.gfx = Q.gfx; if (this.state !== 'load') this.shadows();
+    this.world = new THREE.Group(); this.scene.add(this.world); const land = this.def.mir ? new THREE.Group() : this.world; if (this.def.mir) { land.scale.x = -1; this.world.add(land); } this.decor = scenery(land, this.def.src || this.def, this.def.mir ? this.track0 ||= new Track(this.def.src) : this.track); this.world.add(buildTrackMesh(this.track, this.def.th)); this.world.updateMatrixWorld(true); this.gfx = Q.gfx; if (this.state !== 'load') this.shadows();
   }
   shadows() { // 影は最高のときだけ
     const on = Q.gfx > 2, s = this.sun; if (on !== s.castShadow) { s.castShadow = on; if (on) { const c = s.shadow.camera; c.left = c.bottom = -170; c.right = c.top = 170; c.near = 1; c.far = 640; c.updateProjectionMatrix(); s.shadow.mapSize.setScalar(Q.res ? 2048 : 1024); s.shadow.bias = -.0008; s.shadow.normalBias = .5; s.shadow.radius = 2.5; } else { s.shadow.map?.dispose(); s.shadow.map = null; } }
@@ -80,7 +81,7 @@ export class Race {
     const rk = [0, 1, 2].map(i => { const g = new THREE.IcosahedronGeometry(1, Q.res > 2 ? 5 : 2), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const n = 1 + .13 * Math.sin(p.getX(k) * 4 + i * 2) + .1 * Math.sin(p.getY(k) * 5 + p.getZ(k) * 4 + i); p.setXYZ(k, p.getX(k) * n, p.getY(k) * n, p.getZ(k) * n); } g.computeVertexNormals(); const C = { grass: ['#9a8478', '#8fd656'], dream: ['#6d56bd', '#ffb0dc'], forge: ['#5a3a44', '#ff8a3a'] }[def.id] || LANDS[def.id].rock; return merge([[g, (x, y) => y > .55 ? C[1] : C[0]]]); }), rm = toon({ vc: true, ramp: 'rock', rim: .5 });
     def.rocks.forEach(([s, x, y, r], i) => { const f = fw(s), m = new THREE.Mesh(rk[i % 3], rm), o = { type: 'rock', s: s * tr.L, x: x * f.w, y: y * f.h, r, hard: true, obj: m, spin: .25 }; tr.pos(o.s, o.x, o.y, m.position); m.scale.setScalar(r); scene.add(m); this.solids.push(o); });
     this.clouds = def.clouds.map(([s, x, y, r, amp, ph]) => { const f = fw(s), g = cloudObj(); scene.add(g); return { type: 'cloud', s: s * tr.L, x: 0, x0: x * f.w, y: y * f.h, r: r + .4, amp, ph, obj: g }; });
-    this.rotors = [...def.bars.map(([s, len, spd, n]) => ({ s: s * tr.L, len, spd, n, hw: 1.25, hub: 1.8, a: s * 40 })), ...def.mills.map((s, i) => ({ s: s * tr.L, len: 23, spd: i % 2 ? -.85 : .85, n: 4, hw: 1.9, hub: 2.4, a: i, mill: true }))].map(o => {
+    this.rotors = [...def.bars.map(([s, len, spd, n]) => ({ s: s * tr.L, len, spd, n, hw: 1.25, hub: 1.8, a: s * 40 })), ...def.mills.map((s, i) => ({ s: s * tr.L, len: 23, spd: (i % 2 ? -.85 : .85) * (def.mir ? -1 : 1), n: 4, hw: 1.9, hub: 2.4, a: i, mill: true }))].map(o => {
       const f = tr.at(o.s), g = new THREE.Group(), rot = new THREE.Group(); g.position.copy(f.p); g.up.copy(f.u); g.lookAt(V().copy(f.p).sub(f.t)); g.add(rot); o.rot = rot;
       if (o.mill) { millObj(g, rot); }
       else { const [bc, be] = LANDS[def.id]?.bar || (def.id === 'dream' ? ['#ff8fc8', '#a02a6a'] : ['#ff8a3a', '#c0401a']), m1 = toon({ color: bc, emissive: be, ei: .5 }), m2 = toon({ color: '#ffffff' }); rot.add(new THREE.Mesh(new THREE.SphereGeometry(1.9, 16, 12), m2)); for (let i = 0; i < o.n; i++) { const b = new THREE.Group(); b.rotation.z = i / o.n * 6.283; for (let k = 0; k < 6; k++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.95, .95, o.len / 6 - .05, seg(12)).rotateZ(Math.PI / 2).translate((k + .5) * o.len / 6, 0, 0), k % 2 ? m2 : m1); b.add(c); } rot.add(b); } }
@@ -94,7 +95,7 @@ export class Race {
     (def.pends || []).forEach(([s, ph, spd]) => { const f = fw(s), a = Math.asin(Math.min(.62, (f.w - 1.5) / PEND)), o = mover({ type: 'pend', s: s * tr.L, r: PENDR, x: 0, y: 0, ang: t => a * Math.sin(t * spd + ph * 6.283), xy: t => { const q = o.ang(t); return [Math.sin(q) * PEND, PEND * (1 - Math.cos(q))]; } }, pendulum(f.w, f.h)); });
     (def.hoops || []).forEach(([s, x, y, ax, ay, ph]) => { const f = fw(s), o = mover({ type: 'hoop', s: s * tr.L, r: ICER[0], x: 0, y: 0, xy: t => { const q = t * .95 + ph * 6.283; return [x * f.w + Math.cos(q) * ax, y * f.h + Math.sin(q) * ay]; } }, iceRing()); });
     gimmicks2(this, def, mover); this.hoops = this.movers.filter(o => o.type === 'hoop'); this.moving = this.movers.filter(o => ['pend', 'choco', 'volt', 'drop'].includes(o.type));
-    this.trains = []; if (def.trains) { const L = tr.L; this.tx = s => { const f = tr.at(s, this._t ||= {}), a = s / L * 6.283; return [Math.sin(a * 4) * f.w * .5, Math.sin(a * 6 + 1) * f.h * .4]; };
+    this.trains = []; if (def.trains) { const L = tr.L; this.tx = s => { const f = tr.at(s, this._t ||= {}), a = s / L * 6.283; return [Math.sin(a * 4) * f.w * (def.mir ? -.5 : .5), Math.sin(a * 6 + 1) * f.h * .4]; };
       for (const sd of [-1.7, 1.7]) { const pts = []; for (let i = 0; i < 420; i++) { const s = i / 420 * L, [x, y] = this.tx(s); pts.push(tr.pos(s, x + sd, y - 3, V())); } const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 1300, .13, 4, true), matAdd(0xffe08a, .8)); m.frustumCulled = false; scene.add(m); }
       { const n = Math.floor(L / 5), im = new THREE.InstancedMesh(new THREE.BoxGeometry(4.6, .16, .7), matAdd(0xff9ad0, .4), n); for (let i = 0; i < n; i++) { const s = i * 5, f = tr.at(s), [x, y] = this.tx(s); M4.makeBasis(f.r, f.u, f.t.clone().negate()); M4.setPosition(tr.pos(s, x, y - 3.1, v1)); im.setMatrixAt(i, M4); } im.frustumCulled = false; scene.add(im); }
       for (let i = 0; i < def.trains; i++) { const g = makeTrain(5); scene.add(g); this.trains.push({ s: 0, s0: L * (i / def.trains) + L * .4, g, len: 52 }); } }
@@ -146,8 +147,9 @@ export class Race {
   standings() { return this.racers.map(r => { if (!r.done) r.est = this.time + Math.max(0, this.laps * this.track.L - r.prog) / (r.top * 1.02); return r; }).sort((a, b) => (a.done ? a.time : a.est) - (b.done ? b.time : b.est)); }
   updateRanks() { const L = [...this.racers].sort((a, b) => (a.done && b.done) ? a.time - b.time : a.done ? -1 : b.done ? 1 : b.prog - a.prog); L.forEach((r, i) => { r.rank = i + 1; }); this.order = L; }
 
+  clock(dt) { if (this.net) { const T = this.net.raceTime(); if (T !== null) { const e = T - this.t; if (Math.abs(e) > .4) this.t = T; else this.t += dt * (1 + clamp(e * .8, -.08, .08)); } } else this.t += dt; } // オンラインでは、全員でそろえた時計に合わせる
   update(dt, input) {
-    if (this.net) { const T = this.net.raceTime(); if (T !== null) { const e = T - this.t; if (Math.abs(e) > .4) this.t = T; else this.t += dt * (1 + clamp(e * .8, -.08, .08)); } } else this.t += dt; const tr = this.track, H = this.human; this.decor?.update(this.t); FXU.uT.value = this.t; TOON.uTime.value = this.t; this.trainWarn = 0;
+    this.clock(dt); const tr = this.track, H = this.human; this.decor?.update(this.t); FXU.uT.value = this.t; TOON.uTime.value = this.t; this.trainWarn = 0;
     if (this.state === 'intro') { if (this.net) this.introT = Math.max(0, this.t); else this.introT += dt; if (this.introT > 4.2 || !this.net && input.any && this.introT > .4) { this.state = 'count'; this.cnt = 3.6; if (this.ta) this.t = 4.2; /* しかけの動きを毎回そろえる */ this.app.onRace('count'); } }
     else if (this.state === 'count') { const a = Math.ceil(this.cnt); if (this.net) this.cnt = 7.8 - this.t; else this.cnt -= dt; const b = Math.ceil(this.cnt); if (a !== b && b >= 0 && b < 4) this.app.hud.count(b), this.app.audio.play(b ? 'beep' : 'go'); if (H.rev === undefined) H.revT = null; if (input.driftP) H.revT = this.cnt; if (!input.drift) H.revT = null; if (this.cnt <= 0) { this.state = 'race'; this.app.onRace('go'); for (const r of this.racers) { r.v = r.top * .25; if (r.remote) continue; const k = r.human ? r.revT : Math.random() < (r.cpu || this.cpu).rocket ? 1 : 0; if (k !== null && k > .15 && k < 1.35) { r.boost(1.3, 1.36); if (r.human) this.on('rocket', r); } else if (r.human && k > 1.35) { r.slow = .9; r.slowK = .3; this.on('stall', r); } } } }
     const go = this.state === 'race'; if (go) { if (this.net) this.time = Math.max(0, this.t - 7.8); else this.time += dt; }

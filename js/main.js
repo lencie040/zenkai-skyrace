@@ -1,7 +1,7 @@
 // 画面の流れ：タイトル → キャラ選択 → コース選択 → レース → 結果
 import * as THREE from 'three';
 import { CHAR, ITEMS } from './chars.js';
-import { STAGES } from './stages.js';
+import { stageOf, keyOf } from './stages.js';
 import { Race } from './race.js';
 import { Battle } from './battle.js';
 import { ARENAS } from './arenas.js';
@@ -19,7 +19,7 @@ const $ = s => document.querySelector(s), ui = $('#ui'), KEY = 'zenkai-skyrace';
 
 class App {
   constructor() {
-    this.save = Object.assign({ char: 1, stage: 0, cup: 0, lv: 1, cpu: 1, assist: 1.1, inv: false, vol: .7, mus: .7, se: .7, hs: 1, flash: true, gfx: 1, res: 2, best: {}, ta: {}, ghost: true, arena: 0, btT: 1, bt: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } })());
+    this.save = Object.assign({ char: 1, stage: 0, cup: 0, lv: 1, cpu: 1, assist: 1.1, inv: false, vol: .7, mus: .7, se: .7, hs: 1, flash: true, gfx: 1, res: 2, best: {}, ta: {}, ghost: true, arena: 0, btT: 1, bt: {}, mir: false }, (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } })());
     this.mobile = matchMedia('(pointer:coarse)').matches; this.touch = this.mobile || new URLSearchParams(location.search).has('touch'); document.body.classList.toggle('touch', this.touch); this.audio = new Audio(this.save); this.hud = new Hud(this); this.input = new Input(this); this.nav = new Nav(this, ui); this.size(); this.screen = 'boot'; this.race = null; this.paused = false; this.auto = false; Q.gfx = this.save.gfx; Q.res = this.save.res; this.pr = pixels(devicePixelRatio, this.mobile); this.ft = 16;
     const r = this.r = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: true, powerPreference: 'high-performance' }); r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; this.resize(); addEventListener('resize', () => this.resize());
     this.input.bindTouch($('#touch')); $('#tpause').onclick = () => this.pause(); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.screen === 'race' && !this.paused && !this.auto && !this.race?.net) this.pause(); this.audio.ctx?.suspend(); } else this.audio.ctx?.resume(); });
@@ -53,8 +53,8 @@ class App {
     const tk = this.tk = {}; const old = this.race; this.race = null; old?.dispose(); const R = new (def.arena ? Battle : Race)(this, def, lv); try { await R.build(ids, me, CHAR, onP, ros); } catch (e) { console.error(e); if (this.tk === tk) this.fail(e); return null; } if (this.tk !== tk) { R.dispose(); return null; } this.race = R; R.cam.aspect = innerWidth / innerHeight; R.cam.updateProjectionMatrix(); R.fx.resize(this.hpx, R.cam.fov); return R;
   }
   async start(i) {
-    this.auto = false; this.paused = this.solo = false; this.stageI = i; const def = (this.bt ? ARENAS : STAGES)[i], me = this.save.char; this.screen = 'load'; this.hud.show(false); this.loading(def); this.audio.music(null); await new Promise(r => setTimeout(r, 60));
-    this.ghostData = this.ta && this.save.ghost ? getGhost(def.id + this.save.lv) : null; const ids = [...this.riv]; ids.splice(this.gp && this.gp.i ? 7 : 5, 0, me); const bar = ui.querySelector('.bar'), R = await this.make(def, this.save.lv, ids, me, k => bar?.style.setProperty('--v', k)); if (R) this.enterRace(R, def);
+    this.auto = false; this.paused = this.solo = false; this.stageI = i; const def = this.bt ? ARENAS[i] : stageOf(i, this.save.mir), me = this.save.char; this.screen = 'load'; this.hud.show(false); this.loading(def); this.audio.music(null); await new Promise(r => setTimeout(r, 60));
+    this.ghostData = this.ta && this.save.ghost ? getGhost(keyOf(def) + this.save.lv) : null; const ids = [...this.riv]; ids.splice(this.gp && this.gp.i ? 7 : 5, 0, me); const bar = ui.querySelector('.bar'), R = await this.make(def, this.save.lv, ids, me, k => bar?.style.setProperty('--v', k)); if (R) this.enterRace(R, def);
   }
   enterRace(R, def) {
     try { this.r.compile(R.scene, R.cam); } catch { } this.screen = 'race'; this.endT = 3.2; ui.innerHTML = ''; $('#touch').hidden = !this.touch; this.hud.start(R); this.hud.show(true); this.hud.intro(def, this.nav.dev); this.audio.music(def.song, def.bpm); this.input.pr.clear();

@@ -18,6 +18,17 @@ export class Flyer extends Racer {
   constructor(...a) { super(...a); this.hnd *= 1.24; this.yaw = 0; this.kv = V(); this.bal = BALLOONS; this.pt = this.pops = this.falls = 0; this.ram = 0; this.pullT = 0; this.lock = null; this.lkT = 0; this.bv = Array.from({ length: 5 }, () => V()); }
   get live() { return !this.done && !(this.resc > 0); }
   frame() { const f = this.f; f.p = this.p; (f.t ||= V()).set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); (f.u ||= V()).copy(UP); (f.r ||= V()).crossVectors(f.t, f.u); f.w = f.h = 99; f.k = 0; this.psi = 0; this.setDir(); }
+  // ---- 通信相手 ---- 届いた最後の状態から「いま」の位置を予測し、なめらかに追いつく
+  follow(dt) {
+    const R = this.race, q = this.nq; for (const k of ['bT', 'spin', 'inv', 'star', 'shield', 'freeze', 'rew', 'ghost', 'train', 'mochi', 'bolt', 'shrink', 'trick', 'cast', 'ram', 'resc', 'fog', 'slow', 'missT']) if (this[k] > 0) this[k] = Math.max(0, this[k] - dt);
+    if (q) {
+      const age = clamp(R.t - q.t, 0, .45), tp = (this.tp ||= V()).copy(q.p).addScaledVector(q.vel, age), d = tp.distanceTo(this.p); if (this.hold > R.t && d > 45) { this.frame(); return; } // 入れ替わりの知らせが相手に届くまでは待つ
+      if (d > 40) { this.p.copy(tp); this.yaw = q.yaw; } else { this.p.addScaledVector(q.vel, dt).lerp(tp, 1 - Math.exp(-9 * dt)); this.yaw += q.yv * dt; this.yaw += wrap(q.yaw + q.yv * age - this.yaw) * (1 - Math.exp(-14 * dt)); } if (!(this.resc > 0)) R.keep(this.p);
+      this.th = damp(this.th, q.th, 12, dt); this.v = damp(this.v, q.v, 12, dt); this.steer = damp(this.steer, q.steer, 12, dt); this.dr = q.dr; this.lvl = q.lvl;
+    } this.frame(); if (this.live) R.passBy(this);
+  }
+  // 抜けた人の走者を、この端末のCPUが引き継ぐ
+  takeover(cpu) { this.remote = false; this.own = 0; this.cpu = cpu; this.nq = this.nl = null; this.kv.set(0, 0, 0); this.hist = []; this.rew = this.freeze = this.pullT = 0; this.spA ??= Math.atan2(this.p.x, this.p.z); this.spw = null; if (this.bal < 1 && !(this.resc > 0)) this.resc = 1.4; }
   // ふちに近い場所から、真ん中を向いて始める
   spot(a, y = 0) { const R = this.race, p = V(Math.sin(a) * R.def.R * .8, MID + y, Math.cos(a) * R.def.R * .8); R.free(p, 13); return p; }
   spawn(a, y = 0) { this.p.copy(this.spot(a, y)); this.yaw = Math.atan2(-this.p.x, -this.p.z); this.th = 0; this.kv.set(0, 0, 0); this.hist.length = 0; this.frame(); }
@@ -51,7 +62,7 @@ export class Flyer extends Racer {
     if (this.live) R.touchAll(this, dt); this.frame();
     if ((this.lkT -= dt) < 0) { this.lkT = .1; const k = AIM[this.items[0]]; this.lock = k ? R.items.aim(this, k, inp.back) : null; }
     if (inp.dashP) this.dash(); if (inp.swapP) this.swap();
-    if (this.roul > 0) { this.roul -= dt; if (inp.itemP && this.roul < 1) this.roul = 0; if (this.roul <= 0) { this.roul = 0; this.items.push(R.items.draw(this)); this.holdT = 0; R.on('got', this); } } else if (inp.itemP && this.items.length && this.spin <= 0 && this.freeze <= 0 && !this.train && !this.done) { const it = this.items.shift(); this.holdT = 0; R.items.fire(this, it, inp.back); }
+    if (this.roul > 0) { this.roul -= dt; if (inp.itemP && this.roul < 1) this.roul = 0; if (this.roul <= 0) { this.roul = 0; this.items.push(R.items.draw(this)); this.holdT = 0; R.on('got', this); } } else if (inp.itemP && this.items.length && this.spin <= 0 && this.freeze <= 0 && !this.train && !this.done) { R.items.use(this, inp.back); }
     this.holdT += dt;
   }
 
@@ -83,9 +94,10 @@ export class Flyer extends Racer {
 
 export class Battle extends Race {
   constructor(app, def, lv) { super(app, def, lv); this.bt = true; this.ta = false; this.vis = 2e5; this.cls = { k: SPD }; this.limit = TIMES[app.save.btT ?? 1] || 180; this.left = this.limit; this.trains = []; }
-  async build(ids, playerId, chars, onProg) {
+  async build(ids, playerId, chars, onProg, ros) {
+    if (ros) { this.net = this.app.net; this.rid = this.net.rid; this.t = -1; this.limit = this.left = TIMES[this.net.cfg.btT]; }
     const { scene, def } = this, th = def.th; this.track = rim(def); scene.fog = new THREE.Fog(th.fog, th.fogN, th.fogF); const sun = new THREE.DirectionalLight(th.sun, Math.PI * th.sunI); sun.position.set(...th.sunDir).multiplyScalar(100); this.sunDir = V(...th.sunDir).normalize(); this.sun = sun; scene.add(sun, sun.target, new THREE.HemisphereLight(th.skyL, th.gndL, Math.PI * th.hemi)); TOON.uRimCol.value.set(th.rim);
-    this.view(); this.fx = new Fx(scene); this.items = new BItems(this); this.gimmicks(); this.racers = ids.map((id, i) => new Flyer(this, chars[id], i, id === playerId)); this.human = this.racers.find(r => r.human); await this.crew(onProg);
+    this.view(); this.fx = new Fx(scene); this.items = new BItems(this); this.gimmicks(); this.racers = ids.map((id, i) => this.enlist(new Flyer(this, chars[id], i, ros ? i === playerId : id === playerId), ros?.[i])); this.human = this.racers.find(r => r.human); await this.crew(onProg); for (const r of this.racers) if (r.name && !r.human) this.plate(r);
     const n = this.racers.length; this.racers.forEach((r, i) => { r.idx = i; r.spawn(i / n * 6.2832 + .2, i % 2 ? 6 : -6); }); this.c.yaw = this.human.yaw; this.balloons(); this.marks();
     if (Q.res > 2) this.lod(); this.shadows(); this.state = 'intro'; this.introT = 0; this.updateRanks(); for (const r of this.racers) this.visual(r, .016); this.float(.016);
   }
@@ -119,11 +131,14 @@ export class Battle extends Race {
   shake(p, k) { this.trauma = Math.min(1, this.trauma + k * clamp(1 - this.near(p) / 120, 0, 1)); }
   standings() { return this.order; }
   updateRanks() { const L = [...this.racers].sort((a, b) => b.pt - a.pt || b.bal - a.bal || a.falls - b.falls || a.slot - b.slot); L.forEach((r, i) => { r.rank = i + 1; }); this.order = L; }
-  // ふうせんが1つ割れる
-  pop(r, src) {
-    const p = r.bv[Math.max(0, r.bal - 1)]; this.fx.burst(p, { n: 18, color: [r.ch.col, 0xffffff], speed: 20, size: 1.5, life: .5, k: K.leaf, add: 0 }); this.fx.ball(p, new THREE.Color(r.ch.col).getHex(), .5, 3, .25); this.sound('pop', r.p, r); r.bal--; if (src && src !== r) { src.pt++; src.pops++; }
-    if (r.bal > 0) this.on('pop', r, src); else { r.falls++; const n = Math.min(LOSE, r.pt); r.pt -= n; let A = 0, best = -1; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832; v1.set(Math.sin(a) * this.def.R * .8, MID, Math.cos(a) * this.def.R * .8); const d = Math.min(...this.racers.filter(o => o !== r).map(o => o.p.distanceTo(v1))); if (d > best) { best = d; A = a; } } r.fall(A); this.on('fall', r, src, n); } this.updateRanks();
+  // ふうせんが1つ割れる。割れたかどうかは持ち主の端末が決めて知らせる（nb=その知らせにある、のこりの数）。得点は部屋主が全員にそろえる
+  pop(r, src, nb, ang) {
+    const told = nb !== undefined; if (!told && (r.remote || !r.live)) return; const p = r.bv[clamp(told ? nb : r.bal - 1, 0, 4)]; this.fx.burst(p, { n: 18, color: [r.ch.col, 0xffffff], speed: 20, size: 1.5, life: .5, k: K.leaf, add: 0 }); this.fx.ball(p, new THREE.Color(r.ch.col).getHex(), .5, 3, .25); this.sound('pop', r.p, r); r.bal = told ? nb : r.bal - 1; if (src && src !== r) { src.pt++; src.pops++; }
+    let A = ang || 0, best = -1; if (r.bal <= 0 && !told) for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832; v1.set(Math.sin(a) * this.def.R * .8, MID, Math.cos(a) * this.def.R * .8); const d = Math.min(...this.racers.filter(o => o !== r).map(o => o.p.distanceTo(v1))); if (d > best) { best = d; A = a; } }
+    if (!told) this.net?.send('pop', { i: r.idx, a: src ? src.idx : -1, b: r.bal, A }); if (r.bal > 0) this.on('pop', r, src); else { r.falls++; const n = Math.min(LOSE, r.pt); r.pt -= n; r.fall(A); this.on('fall', r, src, n); } this.updateRanks(); this.net?.score();
   }
+  // 通信相手が取った羽と宝玉を、こちらの画面でも消す
+  passBy(r) { for (const o of this.rings) if (o.type === 'item' && o.off <= 0 && o.p.distanceTo(r.p) < o.r + .6) { o.off = 5; this.fx.burst(o.p, { n: 10, color: [0xffffff, 0xffe04a, 0x8fe8ff], speed: 16, size: 1.4, life: .5, k: K.star }); } for (const o of this.feathers) if (o.off <= 0 && o.p.distanceToSquared(r.p) < 10) o.off = 9; }
   // 走者 r がふれた物
   touchAll(r, dt) {
     const big = r.mochi > 0 ? 3 : 0, p = r.p; for (const o of this.rings) { if (o.off > 0 || o.p.distanceTo(p) > o.r + big) continue; if (o.type === 'item') { o.off = 5; this.fx.burst(o.p, { n: 16, color: [0xffffff, 0xffe04a, 0x8fe8ff, 0xffb0dc], speed: 16, size: 1.4, life: .5, k: K.star }); if (r.items.length < 2 && r.roul <= 0) { r.roul = 1.4; this.on('box', r); } } else if (this.time - (r.boostT || -9) > 1.2) { r.boostT = this.time; r.boost(1, 1.36); this.fx.ring(o.p, r.dir, 0xffd34d, 4, 9, .4); this.on('dash', r); } }
@@ -134,19 +149,19 @@ export class Battle extends Race {
     for (const o of this.hazards) if (o.p.distanceTo(p) < 6 + big && r.hit(null)) this.fx.bolt(o.p, p, 0xffe04a, .3);
   }
   collide() {
-    const A = this.racers, pw = r => r.star > 0 || r.mochi > 0 || r.train > 0 || r.bolt > 0; for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const a = A[i], b = A[j]; if (!a.live || !b.live || a.ghost > 0 || b.ghost > 0 || a.rew > 0 || b.rew > 0) continue; const R = r => r.mochi > 0 ? 5 : r.train > 0 ? 5.5 : 1.7, d = a.p.distanceTo(b.p), rr = R(a) + R(b), facing = (x, y) => v2.copy(y.p).sub(x.p).normalize().dot(x.dir) > .3, ram = (x, y) => x.ram > 0 && facing(x, y); if (d > rr + (a.ram > 0 || b.ram > 0 ? 1.4 : 0)) continue;
+    const A = this.racers, pw = r => r.star > 0 || r.mochi > 0 || r.train > 0 || r.bolt > 0; for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const a = A[i], b = A[j]; if (a.remote && b.remote || !a.live || !b.live || a.ghost > 0 || b.ghost > 0 || a.rew > 0 || b.rew > 0) continue; const R = r => r.mochi > 0 ? 5 : r.train > 0 ? 5.5 : 1.7, d = a.p.distanceTo(b.p), rr = R(a) + R(b), facing = (x, y) => v2.copy(y.p).sub(x.p).normalize().dot(x.dir) > .3, ram = (x, y) => x.ram > 0 && facing(x, y); if (d > rr + (a.ram > 0 || b.ram > 0 ? a.remote || b.remote ? 2.6 : 1.4 : 0)) continue;
       v1.copy(a.p).sub(b.p).normalize(); if (d < .01) v1.set(1, 0, 0); const ka = pw(a) ? 3 : a.freeze > 0 ? 0 : ram(a, b) ? 2 : 1, kb = pw(b) ? 3 : b.freeze > 0 ? 0 : ram(b, a) ? 2 : 1; if (ka !== kb) { const [w, l, s] = ka > kb ? [a, b, -1] : [b, a, 1]; if (l.hit(w)) { l.freeze = 0; l.kv.addScaledVector(v1, s * 34); w.ram = 0; this.fx.burst(l.p, { n: 20, color: [w.ch.col, 0xffffff], speed: 24, size: 1.8, life: .6, k: K.star }); } continue; }
-      if (ka === 0) continue; const T = a.wt + b.wt; a.p.addScaledVector(v1, (rr - d) * .5); b.p.addScaledVector(v1, (d - rr) * .5); a.kv.addScaledVector(v1, 16 * b.wt / T * 2); b.kv.addScaledVector(v1, -16 * a.wt / T * 2); if ((a.human || b.human) && this.t - (this.kn || 0) > .25) { this.kn = this.t; this.on('knock', a.human ? a : b); this.fx.burst(v2.copy(a.p).lerp(b.p, .5), { n: 8, color: 0xffffff, speed: 12, size: 1, life: .35, k: K.star }); } }
+      if (ka === 0) continue; const T = a.wt + b.wt; for (const [r, s, w] of [[a, 1, b.wt], [b, -1, a.wt]]) if (!r.remote) { r.p.addScaledVector(v1, s * (rr - d) * .5); r.kv.addScaledVector(v1, s * 16 * w / T * 2); } if ((a.human || b.human) && this.t - (this.kn || 0) > .25) { this.kn = this.t; this.on('knock', a.human ? a : b); this.fx.burst(v2.copy(a.p).lerp(b.p, .5), { n: 8, color: 0xffffff, speed: 12, size: 1, life: .35, k: K.star }); } }
   }
   update(dt, input) {
-    this.t += dt; const H = this.human, A = this.app; this.decor?.update(this.t); FXU.uT.value = this.t; TOON.uTime.value = this.t;
-    if (this.state === 'intro') { this.introT += dt; if (this.introT > 5 || input.any && this.introT > .4) { this.state = 'count'; this.cnt = 3.6; A.onRace('count'); } } else if (this.state === 'count') { const a = Math.ceil(this.cnt); this.cnt -= dt; const b = Math.ceil(this.cnt); if (a !== b && b >= 0 && b < 4) { A.hud.count(b); A.audio.play(b ? 'beep' : 'go'); } if (this.cnt <= 0) { this.state = 'race'; A.onRace('go'); for (const r of this.racers) { r.v = r.top * .3; r.inv = 1; } } }
-    const go = this.state === 'race'; if (go && this.left > 0) { this.time += dt; const a = Math.ceil(this.left); this.left = Math.max(0, this.limit - this.time); const b = Math.ceil(this.left); if (a !== b) { if (b === 30) this.on('last', H); else if (b > 0 && b <= 5) { A.hud.count(b); A.audio.play('beep'); } } if (this.left <= 0) { this.updateRanks(); for (const r of this.racers) { if (r.resc > 0) { r.resc = 0; r.spawn(r.spA); } r.done = true; r.time = this.time; r.spin = r.freeze = r.rew = r.fog = 0; r.dr = r.lvl = 0; } this.on('finish', H); } }
+    const N = this.net; this.clock(dt); const H = this.human, A = this.app; this.decor?.update(this.t); FXU.uT.value = this.t; TOON.uTime.value = this.t;
+    if (this.state === 'intro') { if (N) this.introT = Math.max(0, this.t); else this.introT += dt; if (this.introT > (N ? 4.2 : 5) || !N && input.any && this.introT > .4) { this.state = 'count'; this.cnt = 3.6; A.onRace('count'); } } else if (this.state === 'count') { const a = Math.ceil(this.cnt); if (N) this.cnt = 7.8 - this.t; else this.cnt -= dt; const b = Math.ceil(this.cnt); if (a !== b && b >= 0 && b < 4) { A.hud.count(b); A.audio.play(b ? 'beep' : 'go'); } if (this.cnt <= 0) { this.state = 'race'; A.onRace('go'); for (const r of this.racers) { r.v = r.top * .3; r.inv = 1; } } }
+    const go = this.state === 'race'; if (go && this.left > 0) { if (N) this.time = Math.max(0, this.t - 7.8); else this.time += dt; const a = Math.ceil(this.left); this.left = Math.max(0, this.limit - this.time); const b = Math.ceil(this.left); if (a !== b) { if (b === 30) this.on('last', H); else if (b > 0 && b <= 5) { A.hud.count(b); A.audio.play('beep'); } } if (this.left <= 0) { this.updateRanks(); for (const r of this.racers) { if (r.resc > 0) { r.resc = 0; if (!r.remote) r.spawn(r.spA); } r.done = true; r.time = this.time; r.spin = r.freeze = r.rew = r.fog = 0; r.dr = r.lvl = 0; } this.on('finish', H); } }
     for (const o of this.rings) { if (o.off > 0) o.off -= dt; o.obj.visible = o.off <= 0; if (o.type === 'item') { o.obj.rotation.y += dt * 1.3; o.obj.children[1].rotation.x += dt * 2; } else o.obj.children.forEach((c, i) => { if (i) c.material.opacity = .25 + .75 * Math.max(0, Math.sin(this.t * 9 - i * 1.1)); }); }
     this.feathers.forEach((o, i) => { if (o.off > 0) o.off -= dt; M4.compose(o.p, q1.setFromAxisAngle(UP, this.t * 2.6 + i * .5), v1.setScalar(o.off > 0 ? 0 : 1.15)); this.fIM.setMatrixAt(i, M4); }); this.fIM.count = this.feathers.length; this.fIM.instanceMatrix.needsUpdate = true;
     for (const o of this.rotors) o.rot.rotation.z = this.t * .8; for (const o of this.hazards) { const a = o.a + this.t * o.w; o.p.set(Math.sin(a) * o.r, o.y + Math.sin(this.t * .7 + o.a) * 5, Math.cos(a) * o.r); const h = this.block(o.p, 5); if (h) o.p.addScaledVector(h.n, h.d); o.obj.children[5].visible = Math.sin(this.t * 11 + o.a) > -.3; }
     for (const o of this.movers) { o.p.y = o.y0 + Math.sin(this.t * 1.5 + o.i) * 2; o.sq = Math.max(0, o.sq - dt * 1.6); const k = .05 * Math.sin(this.t * 3.4 + o.i) + .34 * o.sq * Math.cos(o.sq * 18); o.obj.children[0].scale.set(1 + k, 1 - k, 1 + k); }
-    for (const r of this.racers) { const I = r.inp ||= { steer: 0, pitch: 0, drift: false }; if (r.human && !r.done && !A.bot) Object.assign(I, input); else if (this.state !== 'intro') r.think(dt, I); if (this.state !== 'intro') r.update(dt, I); }
+    for (const r of this.racers) { if (r.remote) { r.follow(dt); continue; } const I = r.inp ||= { steer: 0, pitch: 0, drift: false }; if (r.human && !r.done && !A.bot) Object.assign(I, input); else if (this.state !== 'intro') r.think(dt, I); if (this.state !== 'intro') r.update(dt, I); }
     if (go) { if (this.left > 0) this.collide(); this.items.update(dt); if (this.stopT > 0) this.stopT -= dt; } for (const r of this.racers) this.visual(r, dt); this.float(dt); this.fx.update(dt); this.camera(dt, input); this.point();
   }
   // ---- ふうせんと目印 ----
@@ -168,7 +183,7 @@ export class Battle extends Race {
     const yaw = c.yaw + (c.back ? Math.PI : 0) + (r.done ? Math.PI + Math.sin(this.t * .3) * .5 : 0), th = c.back || r.done ? 0 : c.th; v1.set(Math.sin(yaw) * Math.cos(th), Math.sin(th), Math.cos(yaw) * Math.cos(th)); const h = r.done ? 1.6 : 3.4 + (c.d - 9.2) * .22 + c.h; const d = c.d * (r.done ? .8 : 1);
     cam.position.copy(r.p).addScaledVector(v1, -d).addScaledVector(UP, h); for (let i = 0; i < 3; i++) { const b = this.block(cam.position, 1.4); if (!b) break; cam.position.addScaledVector(b.n, b.d); } // 島の中に入らないように、外へ押し出す
     v2.copy(r.p).addScaledVector(v1, r.done ? 0 : 14).addScaledVector(UP, r.done ? .3 : 1.7);
-    if (this.state === 'intro') { const k = smooth(0, 1, this.introT / 5), a = r.yaw + Math.PI + (1 - k) * 2.6, q = lerp(this.def.R * .98, this.def.R * .8 + 10, k); cam.position.lerp(v3.set(Math.sin(a) * q, MID + lerp(this.def.H * 1.5, 4, k), Math.cos(a) * q), 1); v2.lerp(v3.set(0, MID - 6, 0), 1 - k * k); cam.up.copy(UP); } else cam.up.copy(UP).applyAxisAngle(v1, -c.roll); cam.lookAt(v2);
+    if (this.state === 'intro') { const k = smooth(0, 1, this.introT / (this.net ? 4.2 : 5)), a = r.yaw + Math.PI + (1 - k) * 2.6, q = lerp(this.def.R * .98, this.def.R * .8 + 10, k); cam.position.lerp(v3.set(Math.sin(a) * q, MID + lerp(this.def.H * 1.5, 4, k), Math.cos(a) * q), 1); v2.lerp(v3.set(0, MID - 6, 0), 1 - k * k); cam.up.copy(UP); } else cam.up.copy(UP).applyAxisAngle(v1, -c.roll); cam.lookAt(v2);
     this.camEnd(dt, r, sp, boost, go); this.dot.visible = r.live && this.state !== 'intro'; this.dot.position.set(r.p.x, MID - this.def.H - 1.6, r.p.z); this.dot.scale.setScalar(1.6);
   }
   dispose() { for (const s of [this.ret, ...(this.racers || []).map(r => r.mk)]) if (s) { s.material.map.dispose(); s.material.dispose(); } super.dispose(); }

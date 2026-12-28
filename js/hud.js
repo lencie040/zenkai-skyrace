@@ -1,5 +1,6 @@
 import { CHAR, ITEMS, ICON } from './chars.js';
 import { DR, DRCOL, BASE } from './racer.js';
+import { keyOf } from './stages.js';
 const $ = id => document.getElementById(id);
 export const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 export const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), who = r => r.name || r.ch.name;
@@ -10,7 +11,7 @@ export class Hud {
   set(id, v) { if (this.p[id] !== v) { this.p[id] = v; $(id).textContent = v; return true; } }
   start(race) {
     this.p = {}; this.race = race; this.fl = this.tn = 0; this.ot = 0; this.w = ''; for (const i of ['cnt', 'msg', 'cut']) $(i).className = ''; for (const i of ['cnt', 'msg', 'feed', 'warn', 's0', 's1', 'iname', 'intro']) $(i).innerHTML = ''; $('laps').textContent = race.bt ? '' : '/' + race.laps; document.querySelector('.lap small').textContent = race.bt ? 'ふうせん' : '周回'; $('lap').parentNode.classList.remove('last'); $('pts').textContent = ''; this.or = 0; this.sl = ['', '']; $('ti').textContent = 'アイテム'; $('hud').className = ''; $('s0').className = 'slot main'; $('s1').className = 'slot';
-    document.body.classList.toggle('ta', race.ta); document.body.classList.toggle('btl', !!race.bt); this.rec = race.ta ? this.app.save.ta?.[race.def.id + race.lv]?.[0] : null; this.tb.innerHTML = ''; if (race.ta) this.board();
+    document.body.classList.toggle('ta', race.ta); document.body.classList.toggle('btl', !!race.bt); this.rec = race.ta ? this.app.save.ta?.[keyOf(race.def) + race.lv]?.[0] : null; this.tb.innerHTML = ''; if (race.ta) this.board();
     $('pips').innerHTML = '<i></i>'.repeat(10); $('order').innerHTML = race.racers.map((r, i) => `<li style="--c:${r.ch.col};--i:${i}"><b></b><img src="assets/icon/${r.ch.id}.webp" alt=""><span>${esc(who(r))}</span><em></em></li>`).join(''); this.li = [...$('order').children]; this.ic = [];
     if (race.bt) return; const c = this.mc = document.createElement('canvas'); c.width = c.height = 360; const g = c.getContext('2d'), P = race.track.P; let a = 1e9, b = -1e9, d = 1e9, e = -1e9, lo = 1e9, hi = -1e9; for (const q of P) { a = Math.min(a, q.x); b = Math.max(b, q.x); d = Math.min(d, q.z); e = Math.max(e, q.z); lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); }
     const k = 306 / Math.max(b - a, e - d); this.mp = p => [180 - (p.x - (a + b) / 2) * k, 180 - (p.z - (d + e) / 2) * k]; g.lineCap = g.lineJoin = 'round'; for (const q of race.track.cuts) for (const [col, w] of [['#1c2350', 11], ['#3ee08a', 5]]) { g.beginPath(); g.moveTo(...this.mp(q.A)); g.lineTo(...this.mp(q.B)); g.setLineDash(w > 9 ? [] : [9, 11]); g.strokeStyle = col; g.lineWidth = w; g.stroke(); } g.setLineDash([]); // 近道は緑の点線
@@ -24,7 +25,7 @@ export class Hud {
   // スタート前のコース紹介。しかけと操作を伝えて、カウントが始まったら引っこむ
   intro(def, dev) {
     const K = dev === 'touch' ? [['左のパッド', '上下左右に動く'], ['ドリフト', '曲がりながら押し続けて離すとターボ'], ['アイテム', '使う']] : dev === 'pad' ? [['スティック', '上下左右に動く'], ['A', '曲がりながら押し続けて離すとターボ'], ['X', 'アイテム'], ['R1', '羽ダッシュ']] : [['矢印キー', '上下左右に動く'], ['Space', '曲がりながら押し続けて離すとターボ'], ['E', 'アイテム'], ['F', '羽ダッシュ']];
-    const pad = dev === 'pad'; document.querySelector('.ikey').textContent = pad ? 'X' : 'E'; document.querySelector('.fe kbd').textContent = pad ? 'R1' : 'F'; $('hud').className = 'pre'; $('intro').innerHTML = `<div class="c"><small>${def.sub}</small><strong>${def.name}</strong><p><b>${def.gim}</b>${def.gimText}</p></div><div class="k">${K.map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('')}</div>`;
+    const pad = dev === 'pad'; document.querySelector('.ikey').textContent = pad ? 'X' : 'E'; document.querySelector('.fe kbd').textContent = pad ? 'R1' : 'F'; $('hud').className = 'pre'; $('intro').innerHTML = `<div class="c"><small>${def.sub}</small><strong>${def.name}${def.mir ? '<i class="mr">ミラー</i>' : ''}</strong><p><b>${def.gim}</b>${def.gimText}</p></div><div class="k">${K.map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('')}</div>`;
   }
   ready() { $('hud').className = 'cd'; }
   go() { $('hud').className = ''; $('intro').innerHTML = ''; }

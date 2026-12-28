@@ -126,3 +126,16 @@ export const STAGES = [
 ];
 // グランプリの杯：3コースを続けて飛ぶ
 export const CUPS = [{ name: 'そらの杯', st: [0, 1, 2] }, { name: 'ゆめの杯', st: [3, 4, 5] }, { name: 'つきの杯', st: [6, 7, 8] }];
+
+// ---- ミラー ---- 道・輪・しかけの右と左を入れかえた、もう1つのコースを作る。景色は元の配置（src）のまま、丸ごと鏡にうつす（race.jsのview）
+const X1 = L => L?.map(([s, x, ...r]) => [s, -x, ...r]), half = L => L?.map(([s, p, ...r]) => [s, p + .5, ...r]), MIR = {};
+const mirror = d => ({
+  ...d, src: d, mir: true, key: d.id + 'm', th: { ...d.th, sunDir: [-d.th.sunDir[0], d.th.sunDir[1], d.th.sunDir[2]] },
+  pts: d.pts.map(q => { const f = ([x, y, z]) => [-x, y, z]; return Array.isArray(q) ? f(q) : { ...q, p: f(q.p) }; }),
+  boost: X1(d.boost), trick: X1(d.trick), rocks: X1(d.rocks), fires: X1(d.fires), mallows: X1(d.mallows), drops: X1(d.drops),
+  feathers: d.feathers.map(([a, b, x0, y0, x1, y1, n]) => [a, b, -x0, y0, -x1, y1, n]), wind: d.wind.map(([a, b, x, y, r]) => [a, b, -x, y, r]), bars: d.bars.map(([s, l, v, n]) => [s, l, -v, n]),
+  clouds: d.clouds.map(([s, x, y, r, a, p]) => [s, -x, y, r, -a, p]), chocos: d.chocos?.map(([s, x, w, a, p]) => [s, -x, w, -a, p]), hoops: d.hoops?.map(([s, x, y, a, b, p]) => [s, -x, y, -a, b, p]), whirls: d.whirls?.map(([s, x, a, p]) => [s, -x, -a, p]),
+  pends: half(d.pends), volts: half(d.volts), // ゆれと稲妻は、半周期ずらすと左右が入れかわる
+});
+export const stageOf = (i, mir) => mir ? MIR[i] ||= mirror(STAGES[i]) : STAGES[i];
+export const keyOf = d => d.key || d.id; // 記録を分けるための名前
