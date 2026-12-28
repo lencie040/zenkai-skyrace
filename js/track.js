@@ -90,7 +90,7 @@ export function buildTrackMesh(tr, th) {
   { // 急カーブの矢印
     const sp = []; let i = 0; while (i < N) { if (Math.abs(tr.K[i]) > .0088) { const sg = Math.sign(tr.K[i]); let j = i; while (j < N && tr.K[j] * sg > .0065) j++; for (let k = i; k < j; k += 7) sp.push([k, sg]); i = j + 1; } else i++; }
     const s = new THREE.Shape([[-1, -1], [-.1, -1], [.9, 0], [-.1, 1], [-1, 1], [0, 0]].map(q => new THREE.Vector2(...q))), im = new THREE.InstancedMesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide }), Math.max(1, sp.length)), M = new THREE.Matrix4(), c0 = new THREE.Color(th.arrow), c1 = new THREE.Color('#ff1f4a');
-    sp.forEach(([k, sg], q) => { const hot = tr.def.hard && Math.abs(tr.K[k]) > .019, z = hot ? 3.8 : 2.6; im.setColorAt(q, hot ? c1 : c0); /* ドリフトがいるカーブは、大きな赤い矢印 */ M.makeBasis(tr.R[k].clone().multiplyScalar(sg * z), tr.U[k].clone().multiplyScalar(z), tr.T[k].clone().multiplyScalar(-sg)); M.setPosition(tr.P[k].clone().addScaledVector(tr.R[k], -sg * (tr.W[k] + 4.5)).addScaledVector(tr.U[k], 0)); im.setMatrixAt(q, M); });
+    sp.forEach(([k, sg], q) => { const hot = tr.def.hard && Math.abs(tr.K[k]) > .024, z = 2.6; im.setColorAt(q, hot ? c1 : c0); /* ドリフトしたいカーブは、赤い矢印 */ M.makeBasis(tr.R[k].clone().multiplyScalar(sg * z), tr.U[k].clone().multiplyScalar(z), tr.T[k].clone().multiplyScalar(-sg)); M.setPosition(tr.P[k].clone().addScaledVector(tr.R[k], -sg * (tr.W[k] + (tr.def.hard ? 13 : 4.5))).addScaledVector(tr.U[k], 0)); im.setMatrixAt(q, M); });
     im.count = sp.length; im.frustumCulled = false; g.add(im);
   }
   return g;

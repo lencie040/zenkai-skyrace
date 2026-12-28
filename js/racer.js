@@ -62,23 +62,22 @@ export class Racer {
     if (inp.drift && canD) { if (!this.dr && Math.abs(st) > .25 && this.trick <= 0) { this.dr = Math.sign(st); this.drT = 0; this.lvl = 0; R.on('drift', this); } }
     if (this.dr) {
       this.drT += sd * (.75 + .55 * clamp(st * this.dr, -.4, 1)) * (.9 + .02 * this.ch.st[4]); const l = this.drT > DR[2] ? 3 : this.drT > DR[1] ? 2 : this.drT > DR[0] ? 1 : 0; if (l > this.lvl) { this.lvl = l; R.on('charge', this, l); }
-      if (!inp.drift || !canD || this.off && this.bT <= 0) { if (this.lvl && canD && !inp.drift) { this.boost(DRB[this.lvl - 1], [1.26, 1.3, 1.34][this.lvl - 1]); R.on('mini', this, this.lvl); } this.dr = 0; this.drT = 0; this.lvl = 0; }
+      if (!inp.drift || !canD || this.off && this.bT <= 0 && (this.out || Math.sign(this.x) * this.f.k >= .004)) { if (this.lvl && canD && !inp.drift) { this.boost(DRB[this.lvl - 1], [1.26, 1.3, 1.34][this.lvl - 1]); R.on('mini', this, this.lvl); } this.dr = 0; this.drT = 0; this.lvl = 0; }
     }
     // --- 向き
     const spd = clamp(this.v / this.top, 0, 1.4), auth = smooth(0, .35, spd) * (1.06 - .1 * spd);
-    const hot = R.def.hard && !this.dr && !this.out ? smooth(.012, .02, Math.abs(this.f.k)) : 0; // ★4の急カーブ：ドリフトしていないと、風に押されて曲がりにくい
-    let rate = this.steer * this.hnd * (1 - (1 - (R.def.hard || 1)) * hot); if (this.dr) rate = this.dr * this.hnd * (.86 + .62 * this.steer * this.dr); if (this.bolt > 0 || this.train > 0) rate *= this.com ? 1.6 : 1.35; if (this.cape > 0) rate *= 1.22;
+    let rate = this.steer * this.hnd; if (this.dr) rate = this.dr * this.hnd * (.86 + .62 * this.steer * this.dr); if (this.bolt > 0 || this.train > 0) rate *= this.com ? 1.6 : 1.35; if (this.cape > 0) rate *= 1.22;
     this.yawV = rate; this.psi += rate * auth * sd;
     { // 手を離したら、コースの向きへやさしく戻す
-      const free = 1 - Math.min(1, Math.abs(st) * 1.6), as = this.human ? R.assist : 1.2; const brave = this.bT > 0 || this.cape > 0 || this.star > 0; if (this.human && R.assist > 0 && !this.train && !this.out) { const g = R.assist > 2 ? .85 : .55, hk = 1 - hot; this.psi += this.f.k * this.v * sd * g * hk * (this.dr ? .5 : 1); const e = Math.abs(this.x) / this.f.w; if (e > .72 && !brave && this.x * this.psi > 0) this.psi *= Math.exp(-(e - .72) * (R.assist > 2 ? 14 : 8) * sd * (this.dr ? .6 : 1)); } const aim = clamp(-this.x / this.f.w * .22, -.25, .25); if (this.out) { if (this.human && R.assist > 0 && !brave) { const q = tr.pos(this.s + 70, 0, 0, V()).sub(this.p), y = Math.atan2(q.dot(this.f.r), q.dot(this.f.t)), e = Math.atan2(Math.sin(y - this.psi), Math.cos(y - this.psi)); this.psi += e * (1 - Math.exp(-as * free * sd)); } } else if (!this.dr) this.psi += (aim - this.psi) * (1 - Math.exp(-as * free * sd));
+      const free = 1 - Math.min(1, Math.abs(st) * 1.6), as = this.human ? R.assist : 1.2; const brave = this.bT > 0 || this.cape > 0 || this.star > 0; if (this.human && R.assist > 0 && !this.train && !this.out) { const g = R.assist > 2 ? .85 : .55; this.psi += this.f.k * this.v * sd * g * (this.dr ? .5 : 1); const e = Math.abs(this.x) / this.f.w; if (e > .72 && !brave && this.x * this.psi > 0) this.psi *= Math.exp(-(e - .72) * (R.assist > 2 ? 14 : 8) * sd * (this.dr ? .6 : 1)); } const aim = clamp(-this.x / this.f.w * .22, -.25, .25); if (this.out) { if (this.human && R.assist > 0 && !brave) { const q = tr.pos(this.s + 70, 0, 0, V()).sub(this.p), y = Math.atan2(q.dot(this.f.r), q.dot(this.f.t)), e = Math.atan2(Math.sin(y - this.psi), Math.cos(y - this.psi)); this.psi += e * (1 - Math.exp(-as * free * sd)); } } else if (!this.dr) this.psi += (aim - this.psi) * (1 - Math.exp(-as * free * sd));
       const lim = tr.cuts.some(c => { const q = tr.gap(this.s, c.a); return q > -45 && q < 70; }) ? 1.35 : 1.05; if (!this.out && Math.abs(this.psi) > lim) this.psi = damp(this.psi, Math.sign(this.psi) * lim, 7, sd);
     }
     const ey = this.y / this.f.h; let tp = this.pit * .6; const soft = !this.out && (!this.human || R.assist > 0) && !(this.bT > 0 || this.cape > 0) && !this.ai.cut; if (!soft); else if (ey > .8 && tp > 0) tp *= clamp((1.12 - ey) / .32, 0, 1); if (soft && ey < -.8 && tp < 0) tp *= clamp((1.12 + ey) / .32, 0, 1); this.th = damp(this.th, tp, 7, sd);
     // --- 速さ
-    const over = Math.max(Math.abs(this.x) - this.f.w, (Math.abs(this.y) - this.f.h) * 1.2); this.off = over > 1.6;
+    const over = Math.max(Math.abs(this.x) - this.f.w, (Math.abs(this.y) - this.f.h) * 1.2); this.off = over > 1.6; const wide = !this.out && Math.sign(this.x) * this.f.k < .004; // wide=カーブの外側へふくらんだだけ（内側を突っ切るのとは別あつかい）
     const bst = this.bT > 0, free = bst || this.star > 0 || this.cape > 0 || this.safe && this.inv <= 0; if (bst) this.bT -= sd; else this.bK = 1.2;
     let vt = this.top * (1 + .0055 * this.fe) * (bst ? this.bK : 1) * (this.star > 0 ? 1.17 : 1) * (this.wind > 0 ? 1.16 : 1) * (this.train > 0 ? this.com ? 1.7 : 1.62 : 1) * (this.bolt > 0 ? 1.45 : 1) * (this.mochi > 0 ? 1.13 : 1) * (this.ghost > 0 ? 1.12 : 1);
-    if (this.off && !free) vt *= this.out ? .45 : .7; if (this.cape > 0) vt *= 1.04; if (this.out) vt *= 1 - Math.max(0, this.dir.y) * .4; if (this.slow > 0 && !free) vt *= this.slowK; if (this.shrink > 0) vt *= .8; vt *= 1 - this.f.t.y * .09; if (inp.brake && !(this.train > 0)) vt *= .45; if (this.dr) vt *= .985; vt *= 1 - .035 * Math.abs(this.steer) * (this.dr ? 0 : 1); if (this.done) vt *= .82; if (this.spin > 0) vt *= .4;
+    if (this.off && !free) vt *= this.out ? .45 : wide ? .9 : .7; if (this.cape > 0) vt *= 1.04; if (this.out) vt *= 1 - Math.max(0, this.dir.y) * .4; if (this.slow > 0 && !free) vt *= this.slowK; if (this.shrink > 0) vt *= .8; vt *= 1 - this.f.t.y * .09; if (inp.brake && !(this.train > 0)) vt *= .45; if (this.dr) vt *= .985; vt *= 1 - .035 * Math.abs(this.steer) * (this.dr ? 0 : 1); if (this.done) vt *= .82; if (this.spin > 0) vt *= .4;
     this.v += (vt - this.v) * (1 - Math.exp(-(this.v > vt ? (inp.brake ? 3 : 1.25) : bst || this.train || this.bolt ? 5 : this.acc) * sd));
     // --- 移動
     this.setDir(); const f = this.f; this.p.addScaledVector(this.dir, this.v * sd).addScaledVector(f.r, this.kx * sd).addScaledVector(f.u, this.ky * sd); this.kx *= Math.exp(-3.6 * sd); this.ky *= Math.exp(-3.6 * sd);
@@ -90,7 +89,7 @@ export class Racer {
       else {
         tr.at(this.s, f); this.psi = Math.atan2(hx.dot(f.r), Math.max(.02, hx.dot(f.t))); this.ok = this.prog;
         // 近道の入口いがいは、風の壁がやわらかく押し戻す
-        const ex = Math.abs(this.x) - f.w, ey = Math.abs(this.y) - f.h; if (ex > 0) this.x = Math.sign(this.x) * Math.min(f.w + 9, f.w + ex * (1 - Math.min(1, (1.6 + ex * .22) * sd))); if (ey > 0) this.y = Math.sign(this.y) * Math.min(f.h + 6, f.h + ey * (1 - Math.min(1, 4.5 * sd))); if (ex > 0 || ey > 0) tr.pos(this.s, this.x, this.y, this.p);
+        const ex = Math.abs(this.x) - f.w, ey = Math.abs(this.y) - f.h; if (ex > 0) this.x = Math.sign(this.x) * Math.min(f.w + 9, f.w + ex * (1 - Math.min(1, (Math.sign(this.x) * f.k < .004 ? 2.6 + ex * .35 : 1.6 + ex * .22) * sd))); if (ey > 0) this.y = Math.sign(this.y) * Math.min(f.h + 6, f.h + ey * (1 - Math.min(1, 4.5 * sd))); if (ex > 0 || ey > 0) tr.pos(this.s, this.x, this.y, this.p);
       }
     }
     if (this.out) this.fly(sd, g, ov);
