@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { CHAR, ITEMS } from './chars.js';
 import { STAGES } from './stages.js';
 import { Race } from './race.js';
+import { Battle } from './battle.js';
+import { ARENAS } from './arenas.js';
 import { BASE } from './racer.js';
 import { Hud, fmt, who } from './hud.js';
 import { Input } from './input.js';
@@ -17,7 +19,7 @@ const $ = s => document.querySelector(s), ui = $('#ui'), KEY = 'zenkai-skyrace';
 
 class App {
   constructor() {
-    this.save = Object.assign({ char: 1, stage: 0, cup: 0, lv: 1, cpu: 1, assist: 1.1, inv: false, vol: .7, mus: .7, se: .7, hs: 1, flash: true, gfx: 1, res: 2, best: {}, ta: {}, ghost: true }, (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } })());
+    this.save = Object.assign({ char: 1, stage: 0, cup: 0, lv: 1, cpu: 1, assist: 1.1, inv: false, vol: .7, mus: .7, se: .7, hs: 1, flash: true, gfx: 1, res: 2, best: {}, ta: {}, ghost: true, arena: 0, btT: 1, bt: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } })());
     this.mobile = matchMedia('(pointer:coarse)').matches; this.touch = this.mobile || new URLSearchParams(location.search).has('touch'); document.body.classList.toggle('touch', this.touch); this.audio = new Audio(this.save); this.hud = new Hud(this); this.input = new Input(this); this.nav = new Nav(this, ui); this.size(); this.screen = 'boot'; this.race = null; this.paused = false; this.auto = false; Q.gfx = this.save.gfx; Q.res = this.save.res; this.pr = pixels(devicePixelRatio, this.mobile); this.ft = 16;
     const r = this.r = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: true, powerPreference: 'high-performance' }); r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; this.resize(); addEventListener('resize', () => this.resize());
     this.input.bindTouch($('#touch')); $('#tpause').onclick = () => this.pause(); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.screen === 'race' && !this.paused && !this.auto && !this.race?.net) this.pause(); this.audio.ctx?.suspend(); } else this.audio.ctx?.resume(); });
@@ -48,10 +50,10 @@ class App {
 
   // ---- レースの準備 ----
   async make(def, lv, ids, me, onP, ros) {
-    const tk = this.tk = {}; const old = this.race; this.race = null; old?.dispose(); const R = new Race(this, def, lv); try { await R.build(ids, me, CHAR, onP, ros); } catch (e) { console.error(e); if (this.tk === tk) this.fail(e); return null; } if (this.tk !== tk) { R.dispose(); return null; } this.race = R; R.cam.aspect = innerWidth / innerHeight; R.cam.updateProjectionMatrix(); R.fx.resize(this.hpx, R.cam.fov); return R;
+    const tk = this.tk = {}; const old = this.race; this.race = null; old?.dispose(); const R = new (def.arena ? Battle : Race)(this, def, lv); try { await R.build(ids, me, CHAR, onP, ros); } catch (e) { console.error(e); if (this.tk === tk) this.fail(e); return null; } if (this.tk !== tk) { R.dispose(); return null; } this.race = R; R.cam.aspect = innerWidth / innerHeight; R.cam.updateProjectionMatrix(); R.fx.resize(this.hpx, R.cam.fov); return R;
   }
   async start(i) {
-    this.auto = false; this.paused = this.solo = false; this.stageI = i; const def = STAGES[i], me = this.save.char; this.screen = 'load'; this.hud.show(false); this.loading(def); this.audio.music(null); await new Promise(r => setTimeout(r, 60));
+    this.auto = false; this.paused = this.solo = false; this.stageI = i; const def = (this.bt ? ARENAS : STAGES)[i], me = this.save.char; this.screen = 'load'; this.hud.show(false); this.loading(def); this.audio.music(null); await new Promise(r => setTimeout(r, 60));
     this.ghostData = this.ta && this.save.ghost ? getGhost(def.id + this.save.lv) : null; const ids = [...this.riv]; ids.splice(this.gp && this.gp.i ? 7 : 5, 0, me); const bar = ui.querySelector('.bar'), R = await this.make(def, this.save.lv, ids, me, k => bar?.style.setProperty('--v', k)); if (R) this.enterRace(R, def);
   }
   enterRace(R, def) {
@@ -59,16 +61,18 @@ class App {
   }
   // ---- レースのできごと ----
   onRace(t, r, a, b) {
-    if (this.auto) return; const h = this.hud, S = this.audio, me = r?.human, R = this.race, h2 = R.human, snd = n => me ? S.play(n) : R.sound(n, r.s);
+    if (this.auto) return; const h = this.hud, S = this.audio, me = r?.human, R = this.race, h2 = R.human, snd = n => me ? S.play(n) : R.sound(n, r.s, r);
     switch (t) {
       case 'count': h.ready(); break; case 'go': h.go(); break;
       case 'boost': if (me && R.state === 'race') S.play('boost'); break; case 'dash': snd('dash'); break; case 'mini': if (me) S.play('mini'); break; case 'drift': if (me) S.play('drift'); break; case 'charge': if (me) S.play('ch' + a); break;
       case 'feather': S.play('feather'); break; case 'box': if (me) S.play('box'); break; case 'got': if (me) S.play('got'); break; case 'use': if (a !== 'uni') snd('use'); break;
       case 'uni': h.feed(r, `「${r.ch.uni.name}」！`, true); S.play('uni'); if (me) h.cut(r); break; case 'hit': snd('hit'); if (me) { R.trauma = .8; if (a?.ch) h.feed(a, 'に当てられた！'); } else if (a?.human) h.feed(r, 'に当てた！'); break;
       case 'guard': snd('guard'); if (me) h.msg('ふせいだ！'); break; case 'reflect': snd('guard'); break; case 'bump': snd('bump'); if (me) R.trauma = Math.max(R.trauma, a ? .6 : .35); break; case 'knock': S.play('bump'); break; case 'trick': snd('trick'); if (me) h.msg('トリック！'); break; case 'slip': if (me) { S.play('slip'); h.msg('スリップストリーム！'); } break; case 'gust': if (me) { S.play('boost'); h.msg('すり抜け突風！'); } break; case 'leave': if (me) { const ok = r.fuel() || r.bT > 0; h.msg(ok ? '近道だ！' : '失速する！', ok ? '加速で突っ切れ' : '近道は加速がないと進めない', !ok); }; break; case 'short': if (me) { S.play('mini'); h.msg('近道成功！', `${a}m 得した`); } else if (r.rank <= h2.rank + 1) h.feed(r, 'が近道した！'); break; case 'rescue': if (me) h.msg('風の精がコースへ戻してくれた'); break; case 'dash5': if (me) { S.play('boost'); h.msg('羽ばたきダッシュ！'); } break; case 'swapi': if (me) S.play('ui'); break;
-      case 'hook': snd('hit'); if (me) h.feed(a, 'に鎖をかけられた！'); break; case 'steal': snd('hit'); if (me) h.feed(a, 'に横取りされた！'); else if (a.human) h.msg(b ? `「${b === 'uni' ? r.ch.uni.name : ITEMS[b].name}」を横取り！` : '羽を横取り！'); break; case 'gale': if (me) h.msg('向かい風だ！', '', true); break; case 'heat': if (me) h.msg('熱風にのった！'); break; case 'mallow': snd('boing'); if (me) h.msg('ぽよん！'); break; case 'choco': snd('splat'); if (me) h.msg('チョコまみれ…', '', true); break; case 'skim': if (me) { S.play('boost'); h.msg('すれすれ！ かぼちゃの風！'); } break; case 'hoop': if (me) { S.play('chime'); h.msg('氷の輪をくぐった！'); } break; case 'whirl': if (me) { S.play('boost'); h.msg('つむじにのった！'); } break; case 'volt': if (me) { S.play('chime'); h.msg('稲妻をかわした！'); } break; case 'under': if (me) { S.play('boost'); h.msg('ぎりぎりセーフ！'); } break; case 'rocket': h.msg('ロケットスタート！'); break; case 'stall': S.play('stall'); h.msg('早すぎた…', '', true); break; case 'wind': if (me) S.play('slip'); break;
+      case 'hook': snd('hit'); if (me) h.feed(a, 'に鎖をかけられた！'); break; case 'steal': snd('hit'); if (me) h.feed(a, 'に横取りされた！'); else if (a.human) h.msg(R.bt ? 'ふうせんを横取り！' : b ? `「${b === 'uni' ? r.ch.uni.name : ITEMS[b].name}」を横取り！` : '羽を横取り！'); break; case 'gale': if (me) h.msg('向かい風だ！', '', true); break; case 'heat': if (me) h.msg('熱風にのった！'); break; case 'mallow': snd('boing'); if (me) h.msg('ぽよん！'); break; case 'choco': snd('splat'); if (me) h.msg('チョコまみれ…', '', true); break; case 'skim': if (me) { S.play('boost'); h.msg('すれすれ！ かぼちゃの風！'); } break; case 'hoop': if (me) { S.play('chime'); h.msg('氷の輪をくぐった！'); } break; case 'whirl': if (me) { S.play('boost'); h.msg('つむじにのった！'); } break; case 'volt': if (me) { S.play('chime'); h.msg('稲妻をかわした！'); } break; case 'under': if (me) { S.play('boost'); h.msg('ぎりぎりセーフ！'); } break; case 'rocket': h.msg('ロケットスタート！'); break; case 'stall': S.play('stall'); h.msg('早すぎた…', '', true); break; case 'wind': if (me) S.play('slip'); break;
       case 'rewind': snd('rewind'); if (me) h.msg('時間が巻き戻る…！', '', true); break; case 'freeze': snd('freeze'); if (me) h.msg('時が止まった！'); break; case 'swap': if (a.human) h.msg(`${who(r)}と入れ替わった！`); break; case 'drop': if (a.human) h.msg('上から落ちてくる！', '', true); break;
-      case 'lap': if (me) { const L = r.laps ||= [], lt = R.time - L.reduce((x, y) => x + y, 0); if (L.length < R.laps) L.push(lt); r.lapS = fmt(lt); if (R.ta) { const d = h.board(); if (d) r.lapS += `　ベストより ${d}`; } } if (me && a <= R.laps) { if (a === R.laps) { h.msg('ファイナルラップ！', `${a - 1}周目 ${r.lapS}`); S.play('final'); S.fast = 1.12; } else { h.msg(`${a}周目`, `${a - 1}周目 ${r.lapS}`); S.play('lap'); } } break; case 'finish': if (me) { S.play('finish'); S.music(null); h.msg(R.ta ? 'ゴール！' : r.rank === 1 ? '1位でゴール！' : `${r.rank}位でゴール`); } break;
+      case 'pop': if (me) h.msg(`のこり${r.bal}つ`, a?.ch && a !== r ? '' : 'ふうせんが割れた', true); else if (a?.human) h.msg('+1点', 'ふうせんを割った！'); break; case 'back': if (me) h.msg('復活！'); break; case 'last': S.play('final'); S.fast = 1.12; h.msg('のこり30秒！'); break;
+      case 'fall': if (me) { S.play('fall'); h.msg('ぜんぶ割られた…', b ? `${b}点を失った` : '', true); } else { if (a?.human) { S.play('trick'); h.msg('+1点', 'ぜんぶ割った！'); } h.feed(r, 'がぜんぶ割られた'); } break;
+      case 'lap': if (me) { const L = r.laps ||= [], lt = R.time - L.reduce((x, y) => x + y, 0); if (L.length < R.laps) L.push(lt); r.lapS = fmt(lt); if (R.ta) { const d = h.board(); if (d) r.lapS += `　ベストより ${d}`; } } if (me && a <= R.laps) { if (a === R.laps) { h.msg('ファイナルラップ！', `${a - 1}周目 ${r.lapS}`); S.play('final'); S.fast = 1.12; } else { h.msg(`${a}周目`, `${a - 1}周目 ${r.lapS}`); S.play('lap'); } } break; case 'finish': if (me) { S.play('finish'); S.music(null); h.msg(R.bt ? 'タイムアップ！' : R.ta ? 'ゴール！' : r.rank === 1 ? '1位でゴール！' : `${r.rank}位でゴール`); } break;
     }
   }
 }
