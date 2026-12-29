@@ -8,11 +8,11 @@ import { put, cyl, cone, box, ball } from './decor.js';
 import { ring, blob } from './lands3.js';
 import { seg } from './quality.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, OUT = '\n#include <colorspace_fragment>\n', GO = 0x12d88a, NO = 0xff2a5a;
-const nub = (r, c, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) => [new THREE.IcosahedronGeometry(r, r < .3 ? 0 : 1), c, M(x, y, z, sx, sy, sz)];
-const cylZ = (r0, r1, h, c, x = 0, y = 0, z = 0, n = 14) => [new THREE.CylinderGeometry(r0, r1, h, n < 7 ? n : seg(n)).rotateX(Math.PI / 2), c, M(x, y, z)];
-const torX = (r, t, c, x = 0, y = 0, z = 0, n = 26) => [new THREE.TorusGeometry(r, t, 7, seg(n)).rotateX(Math.PI / 2), c, M(x, y, z)];
-const face = (m, f, off = 0, up = 0) => { m.position.copy(f.p).addScaledVector(f.r, off).addScaledVector(f.u, up); m.up.copy(f.u); m.lookAt(m.position.clone().sub(f.t)); return m; }; // 道の向きにそろえて置く
-const starG = (r, d = .5) => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, q = i % 2 ? r * .46 : r; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * q, Math.cos(a) * q); } return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2); };
+export const nub = (r, c, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) => [new THREE.IcosahedronGeometry(r, r < .3 ? 0 : 1), c, M(x, y, z, sx, sy, sz)];
+export const cylZ = (r0, r1, h, c, x = 0, y = 0, z = 0, n = 14) => [new THREE.CylinderGeometry(r0, r1, h, n < 7 ? n : seg(n)).rotateX(Math.PI / 2), c, M(x, y, z)];
+export const torX = (r, t, c, x = 0, y = 0, z = 0, n = 26) => [new THREE.TorusGeometry(r, t, 7, seg(n)).rotateX(Math.PI / 2), c, M(x, y, z)];
+export const face = (m, f, off = 0, up = 0) => { m.position.copy(f.p).addScaledVector(f.r, off).addScaledVector(f.u, up); m.up.copy(f.u); m.lookAt(m.position.clone().sub(f.t)); return m; }; // 道の向きにそろえて置く
+export const starG = (r, d = .5) => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, q = i % 2 ? r * .46 : r; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * q, Math.cos(a) * q); } return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2); };
 
 // ---- おもちゃの部品 ----
 const TOY = ['#f0483e', '#2f86ee', '#ffc828', '#3fbf62', '#ff8a2a', '#9a62e8'], CREAM = '#fff4dc', WOOD = '#eab06a', WOOD2 = '#c9853f', INK = '#2a2440';
