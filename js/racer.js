@@ -29,6 +29,7 @@ export class Racer {
   place(prog, x, y) { const t = this.race.track; this.out = false; this.ok = this.prog = prog; this.s = mod(prog, t.L); this.x = x; this.y = y; t.at(this.s, this.f); t.pos(this.s, x, y, this.p); this.setDir(); }
   setDir() { const f = this.f, c = Math.cos(this.th); this.dir.copy(f.t).multiplyScalar(Math.cos(this.psi) * c).addScaledVector(f.r, Math.sin(this.psi) * c).addScaledVector(f.u, Math.sin(this.th)); }
   get safe() { return this.inv > 0 || this.star > 0 || this.train > 0 || this.mochi > 0 || this.bolt > 0 || this.ghost > 0; }
+  get rush() { return this.bT > 0 || this.cape > 0 || this.star > 0 || this.train > 0 || this.mochi > 0 || this.bolt > 0 || this.ghost > 0; } // 近道や道の外でも失速しない状態。速さの計算と、近道の表示の両方で使う
   boost(t, k = 1.32, kick = true) { if (this.remote) return; this.bT = Math.max(this.bT, t * (k > 1.29 ? this.tb : 1)); this.bK = this.bT > 0 ? Math.max(this.bK, k) : k; if (kick) this.v = Math.max(this.v, this.top * (k - .1)); this.race.on('boost', this, t); }
   // 攻撃を受ける。防いだら false
   hit(src, o = {}) {
@@ -75,7 +76,7 @@ export class Racer {
     const ey = this.y / this.f.h; let tp = this.pit * .6; const soft = !this.out && (!this.human || R.assist > 0) && !(this.bT > 0 || this.cape > 0) && !this.ai.cut; if (!soft); else if (ey > .8 && tp > 0) tp *= clamp((1.12 - ey) / .32, 0, 1); if (soft && ey < -.8 && tp < 0) tp *= clamp((1.12 + ey) / .32, 0, 1); this.th = damp(this.th, tp, 7, sd);
     // --- 速さ
     const over = Math.max(Math.abs(this.x) - this.f.w, (Math.abs(this.y) - this.f.h) * 1.2); this.off = over > 1.6; const wide = !this.out && Math.sign(this.x) * this.f.k < .004; // wide=カーブの外側へふくらんだだけ（内側を突っ切るのとは別あつかい）
-    const bst = this.bT > 0, free = bst || this.star > 0 || this.cape > 0 || this.safe && this.inv <= 0; if (bst) this.bT -= sd; else this.bK = 1.2;
+    const bst = this.bT > 0, free = this.rush; if (bst) this.bT -= sd; else this.bK = 1.2;
     let vt = this.top * (1 + .0055 * this.fe) * (bst ? this.bK : 1) * (this.star > 0 ? 1.17 : 1) * (this.wind > 0 ? 1.16 : 1) * (this.train > 0 ? this.com ? 1.7 : 1.62 : 1) * (this.bolt > 0 ? 1.45 : 1) * (this.mochi > 0 ? 1.13 : 1) * (this.ghost > 0 ? 1.12 : 1);
     if (this.off && !free) vt *= this.out ? .45 : wide ? .9 : .7; if (this.cape > 0) vt *= 1.04; if (this.out) vt *= 1 - Math.max(0, this.dir.y) * .4; if (this.slow > 0 && !free) vt *= this.slowK; if (this.shrink > 0) vt *= .8; vt *= 1 - this.f.t.y * .09; if (inp.brake && !(this.train > 0)) vt *= .45; if (this.dr) vt *= .985; vt *= 1 - .035 * Math.abs(this.steer) * (this.dr ? 0 : 1); if (this.done) vt *= .82; if (this.spin > 0) vt *= .4;
     this.v += (vt - this.v) * (1 - Math.exp(-(this.v > vt ? (inp.brake ? 3 : 1.25) : bst || this.train || this.bolt ? 5 : this.acc) * sd));
