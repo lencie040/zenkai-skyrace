@@ -1,3 +1,4 @@
+import {settings as skySettings, record as skyRecord} from './sky-link.mjs';
 // 画面：タイトル、キャラ選択、コース選択、読み込み、一時停止、結果、あそびかた、設定
 import * as THREE from '../lib/three.module.min.js?v=1.8.2';
 import { CHARS, CHAR, STAT_NAMES, ITEMS, ICON } from './chars.js?v=1.8.2';
@@ -112,6 +113,18 @@ export const menuUI = {
     const li = (q, j) => `<li class="${q === e ? 'me' : ''}" style="--c:${CHAR[q.c].col};--i:${j}"><b>${j + 1}</b><img src="assets/icon/${q.c}.webp" alt=""><span>${CHAR[q.c].name}<small>${CHAR[q.c].title}</small></span><span>${fmt(q.t)}</span></li>`;
     this.html(`${this.mine(0, e.t, e.l)}<div class="res"><h2>${i ? R.def.name : '新記録！'}</h2><p class="sub">${i ? `ベストまで あと${(e.t - A[0].t).toFixed(2)}秒` : R.def.name}${mr(R.def)}　速さ：${CLASSES[R.lv].name}</p><ol>${A.map(li).join('')}</ol><div class="row"><button class="big a" data-a="a"><span>もう一度</span></button><button class="big" data-a="s"><span>コース選択</span></button><button class="big" data-a="t"><span>タイトルへ</span></button></div></div>`, 'scr rs');
     this.on({ a: () => this.start(this.stageI), s: () => this.stage(), t: () => this.title() }); this.focus();
+    const copy = document.createElement('button');
+    copy.textContent = 'Discord用にコピー';
+    document.querySelector('#ui .res .row').append(copy);
+    copy.onclick = async () => {
+      let cmd;
+      try { cmd = await skyRecord(k + '-' + Math.round(e.t * 1000) + '-' + e.c); }
+      catch { alert('連携情報を読み込めません。ブラウザの保存設定をご確認ください。'); return; }
+      try {
+        await navigator.clipboard.writeText(cmd);
+        copy.textContent = 'コピーしました';
+      } catch { window.prompt('Discord用コード', cmd); }
+    };
   },
   table() { return Object.entries(this.gp.pt).sort((a, b) => b[1] - a[1]).map(([i, v]) => [+i, v]); },
   total(last) { // グランプリの総合順位。最後は表彰台
@@ -134,7 +147,8 @@ export const menuUI = {
   // ---- 設定 ----
   settings(inRace) {
     const s = this.save, row = (k, n, L, d = '') => `<div class="sr"><span>${n}${d ? `<small>${d}</small>` : ''}</span><div class="seg">${L.map(([v, t]) => `<button data-a="v" data-k="${k}" data-v='${JSON.stringify(v)}' aria-pressed="${s[k] === v}">${t}</button>`).join('')}</div></div>`, vol = [[0, 'なし'], [.35, '小'], [.7, '中'], [1, '大']], lv = LEVELS.map((n, i) => [i, n]);
-    this.html(`<div class="box set"><h2>設定</h2><div class="scroll"><section><h3>操作</h3>${row('assist', 'ハンドルアシスト', [[0, 'なし'], [1.1, 'ふつう'], [2.6, '強い']])}${this.touch ? row('sens', '指の感度', [[.75, '低い'], [1, 'ふつう'], [1.35, '高い']], '高いほど、少しの動きで大きく動く') + (document.fullscreenEnabled ? row('full', '全画面', [[true, 'あり'], [false, 'なし']]) : '') : row('mouse', '通常レースのマウス操作', [[false, 'なし'], [true, 'あり']], 'ポインターの方へ曲がる。左でドリフト、右でアイテム')}${row('inv', '上下の操作', [[false, '上で上昇'], [true, '上で下降']])}<h3>音</h3>${row('vol', '全体', vol)}${row('mus', '曲', vol)}${row('se', '効果音', vol)}${row('lag', '音のずれ', [[0, 'なし'], [.05, '小'], [.1, '中'], [.2, '大']], 'リズムで音が遅れて聞こえるとき')}</section><section><h3>画面</h3>${row('gfx', 'グラフィック', lv, '背景や飾りの豪華さ')}${row('res', '画質', lv, '解像度と形の細かさ')}${row('hs', 'レース中の表示', [[.85, '小'], [1, '中'], [1.15, '大']])}${row('flash', '光と集中線', [[true, 'あり'], [false, 'ひかえめ']])}<p class="note">動きが重いときや端末が熱くなるときは、グラフィックか画質を下げてください。</p></section></div><button class="big a" data-a="b"><span>もどる</span></button></div>`, 'veil');
+    this.html(`<div class="box set"><h2>設定</h2><div class="scroll"><section><h3>アカウント</h3><button type="button" id="skyLink">Discord連携</button><h3>操作</h3>${row('assist', 'ハンドルアシスト', [[0, 'なし'], [1.1, 'ふつう'], [2.6, '強い']])}${this.touch ? row('sens', '指の感度', [[.75, '低い'], [1, 'ふつう'], [1.35, '高い']], '高いほど、少しの動きで大きく動く') + (document.fullscreenEnabled ? row('full', '全画面', [[true, 'あり'], [false, 'なし']]) : '') : row('mouse', '通常レースのマウス操作', [[false, 'なし'], [true, 'あり']], 'ポインターの方へ曲がる。左でドリフト、右でアイテム')}${row('inv', '上下の操作', [[false, '上で上昇'], [true, '上で下降']])}<h3>音</h3>${row('vol', '全体', vol)}${row('mus', '曲', vol)}${row('se', '効果音', vol)}${row('lag', '音のずれ', [[0, 'なし'], [.05, '小'], [.1, '中'], [.2, '大']], 'リズムで音が遅れて聞こえるとき')}</section><section><h3>画面</h3>${row('gfx', 'グラフィック', lv, '背景や飾りの豪華さ')}${row('res', '画質', lv, '解像度と形の細かさ')}${row('hs', 'レース中の表示', [[.85, '小'], [1, '中'], [1.15, '大']])}${row('flash', '光と集中線', [[true, 'あり'], [false, 'ひかえめ']])}<p class="note">動きが重いときや端末が熱くなるときは、グラフィックか画質を下げてください。</p></section></div><button class="big a" data-a="b"><span>もどる</span></button></div>`, 'veil');
+    document.getElementById('skyLink').onclick = skySettings;
     this.on({ v: b => { const k = b.dataset.k; s[k] = JSON.parse(b.dataset.v); this.store(); press(`[data-k=${k}]`, q => q === b); this.audio.mix(s); this.size(); if (this.race) this.race.assist = s.assist; if (k === 'gfx' || k === 'res') setTimeout(() => this.look(), 40); }, b: () => { if (inRace) { this.paused = this.menu = false; if (this.screen === 'race') this.pause(); else ui.innerHTML = ''; } else this.title(); } }); this.focus('[data-k=assist][aria-pressed=true]');
   },
   size() { $('#hud').style.setProperty('--hk', this.save.hs); },
