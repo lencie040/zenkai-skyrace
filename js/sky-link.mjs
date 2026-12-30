@@ -92,3 +92,54 @@ if(typeof window!=='undefined'){
   window.addEventListener('pageshow',flush)
   setInterval(flush,60000)
 }
+
+let rateUrl, cachedProfile, nextCheck=0
+async function rateCall(data){
+  const d=await storage()
+  if(!d)return {error:'auth'}
+  if(!rateUrl){
+    const r=await fetch(address+'?t='+Date.now(),options())
+    const url=(await r.text()).trim()
+    if(!r.ok||!/^https:\/\/[a-z0-9-]+\.ngrok(?:-free)?\.(app|dev)$/.test(url))throw Error()
+    rateUrl=url
+  }
+  const msg=JSON.stringify({...data,at:Date.now()})
+  const sig=await sign(d.keys.privateKey,'RATE1.'+d.guild+'.'+msg)
+  const response=await fetch(rateUrl+'/rate',{...options(),method:'POST',headers:{'ngrok-skip-browser-warning':'true'},body:JSON.stringify({pub:d.pub,msg,sig})})
+  if(!response.ok){rateUrl=null;throw Error()}
+  return response.json()
+}
+export function profile(force=false){
+  if(!force&&cachedProfile&&Date.now()<nextCheck)return cachedProfile
+  nextCheck=Date.now()+30000
+  return cachedProfile=rateCall({op:'profile'}).then(p=>{
+    nextCheck=p.until?Math.min(Date.now()+120000,p.until):Date.now()+15000
+    return p
+  }).catch(()=>({error:'offline'}))
+}
+export function beginRating(m,pid){
+  if(m.mode||typeof m.match!=='string')return
+  const humans=m.ros.filter(r=>r.name).length,cpus=m.ros.filter(r=>!r.name)
+  if(humans<2||cpus.some(c=>c.lv!==cpus[0].lv))return
+  const slot=m.ros.findIndex(r=>r.name&&r.own===pid)
+  const cfg=[m.stage,m.lv,cpus[0]?.lv??0,m.mir,humans]
+  return rateCall({op:'start',id:m.match,slot,cfg}).catch(()=>({error:'offline'}))
+}
+export async function finishRating(start,id,order){
+  try{
+    const s=await start
+    if(s?.error==='auth')return 'レート対象外（未連携）'
+    if(s?.error==='clock')return '端末の時刻を確認してください'
+    if(!s||s.error)return 'レート対象外'
+    for(const ms of [0,1200,3200,6000]){
+      if(ms)await new Promise(r=>setTimeout(r,ms))
+      const res=await rateCall({op:'finish',id,order})
+      if(res.pending)continue
+      if(res.error)return '順位を確認できませんでした'
+      cachedProfile=null
+      if(res.change===null)return 'レート対象外（お題が違います）'
+      return res.task.rank+'　'+res.points+' RP（'+(res.change>=0?'+':'')+res.change+'）'
+    }
+    return '全員の記録が未確認です'
+  }catch{return '通信エラー・レート未確認'}
+}

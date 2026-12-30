@@ -1,4 +1,4 @@
-import {submit, settings as skySettings, record as skyRecord} from './sky-link.mjs?v=1.8.5';
+import {submit, settings as skySettings, record as skyRecord} from './sky-link.mjs?v=1.9.0';
 // 画面：タイトル、キャラ選択、コース選択、読み込み、一時停止、結果、あそびかた、設定
 import * as THREE from '../lib/three.module.min.js?v=1.8.2';
 import { CHARS, CHAR, STAT_NAMES, ITEMS, ICON } from './chars.js?v=1.8.2';

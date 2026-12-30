@@ -87,7 +87,7 @@ export class Net {
   // ---- レース ----
   race() { const R = this.app.race; return R?.net === this && R.rid === this.rid ? R : null; }
   start() {
-    if (!this.isHost || this.racing) return; const R = this.room; this.fill(); const n = MAX - R.players.length, ros = [...shuffle(R.cpus.slice(0, n).map(c => ({ ch: c.ch, own: 0, lv: c.lv }))), ...shuffle(R.players.map(p => ({ ch: p.ch, own: p.id, lv: 1, name: p.name })))], m = { k: 'start', rid: this.rid % 250 + 1, ...cfgOf(R), ros };
+    if (!this.isHost || this.racing) return; const R = this.room; this.fill(); const n = MAX - R.players.length, ros = [...shuffle(R.cpus.slice(0, n).map(c => ({ ch: c.ch, own: 0, lv: c.lv }))), ...shuffle(R.players.map(p => ({ ch: p.ch, own: p.id, lv: 1, name: p.name })))], m = { k: 'start', match: globalThis.crypto?.randomUUID?.(), rid: this.rid % 250 + 1, ...cfgOf(R), ros };
     R.racing = true; this.wait = new Set([0, ...this.conns.keys()]); this.goBy = performance.now() + 30000; this.cast(m); this.begin(m); this.sync();
   }
   begin(m) { this.rid = m.rid; this.cfg = m; this.ros = m.ros; this.t0 = null; this.racing = true; this.result = null; this.lateT = null; this.app.startNet(m); }
