@@ -1,4 +1,4 @@
-import {settings as skySettings, record as skyRecord} from './sky-link.mjs';
+import {submit, settings as skySettings, record as skyRecord} from './sky-link.mjs?v=1.8.4';
 // 画面：タイトル、キャラ選択、コース選択、読み込み、一時停止、結果、あそびかた、設定
 import * as THREE from '../lib/three.module.min.js?v=1.8.2';
 import { CHARS, CHAR, STAT_NAMES, ITEMS, ICON } from './chars.js?v=1.8.2';
@@ -115,6 +115,9 @@ export const menuUI = {
     this.on({ a: () => this.start(this.stageI), s: () => this.stage(), t: () => this.title() }); this.focus();
     const copy = document.createElement('button');
     copy.textContent = 'Discord用にコピー';
+    const status = document.createElement('small');
+    document.querySelector('#ui .res .sub').append('　',status);
+    if(me.done) submit(k + '-' + Math.round(e.t * 1000) + '-' + e.c,status);
     document.querySelector('#ui .res .row').append(copy);
     copy.onclick = async () => {
       let cmd;

@@ -37,7 +37,7 @@ export async function settings(){
       'Discordの /sky code:link で発行した自分のコードを入力してください。\n連携状態は /sky code:status で確認できます。\n解除は /sky code:unlink 実行後、ここに DELETE と入力してください。')?.trim()
     if(!input)return
     if(input==='DELETE'){
-      if(confirm('このブラウザの連携鍵を削除しますか？'))await storage(null)
+      if(confirm('このブラウザの連携鍵を削除しますか？')){ await storage(null); for(const k of Object.keys(localStorage))if(k.startsWith(prefix))localStorage.removeItem(k) }
       return
     }
     const {device,proof}=await pair(input,old)
@@ -45,4 +45,50 @@ export async function settings(){
     await storage(device)
     prompt('確認コードをコピーして、5分以内にDiscordの /sky の code 欄へ貼り付けてください。Botの返信で連携完了です。',proof)
   }catch(e){alert('連携できませんでした。コードとブラウザの保存設定を確認してください。')}
+}
+
+const prefix='sky-ta-v1:'
+const address='https://raw.githubusercontent.com/lencie040/zenkai-skyrace/sky-endpoint/endpoint.txt'
+const options=()=>({signal:AbortSignal.timeout(10000),credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store'})
+let active=false, latest
+async function flush(){
+  if(active)return
+  active=true
+  try{
+    const jobs=Object.keys(localStorage).filter(k=>k.startsWith(prefix))
+    if(!jobs.length)return
+    const d=await storage()
+    if(!d)return
+    const response=await fetch(address+'?t='+Date.now(),options())
+    const url=(await response.text()).trim()
+    if(!response.ok||!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(url))return
+    for(const key of jobs.filter(k=>k.startsWith(prefix+d.pub+":")).slice(-20).reverse()){
+      const body=localStorage.getItem(key)
+      if(!body?.startsWith(d.pub+':'))continue
+      const r=await fetch(url+'/ta',{...options(),method:'POST',body})
+      if(r.status===204){
+        localStorage.removeItem(key)
+        if(latest?.key===key) latest.label.textContent='記録を送信しました'
+      }
+      else if(r.status===401||r.status===422)return 'Discord連携を確認してください'
+      else break
+    }
+  }catch{}finally{active=false}
+}
+export async function submit(code,label){
+  try{
+    const d=await storage()
+    if(!d)return
+    const key=prefix+d.pub+':'+code
+    localStorage.setItem(key,d.pub+':'+await record(code,d))
+    latest={key,label}
+    label.textContent='記録を送信中…'
+    const error=await flush()
+    label.textContent=localStorage.getItem(key)?error||'送信待ち（自動再送）':'記録を送信しました'
+  }catch{label.textContent='送信できません。手動コピーをご利用ください'}
+}
+if(typeof window!=='undefined'){
+  window.addEventListener('online',flush)
+  window.addEventListener('pageshow',flush)
+  setInterval(flush,60000)
 }
