@@ -61,11 +61,11 @@ async function flush(){
     if(!d)return
     const response=await fetch(address+'?t='+Date.now(),options())
     const url=(await response.text()).trim()
-    if(!response.ok||!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(url))return
+    if(!response.ok||!/^https:\/\/[a-z0-9-]+\.ngrok(?:-free)?\.(app|dev)$/.test(url))return
     for(const key of jobs.filter(k=>k.startsWith(prefix+d.pub+":")).slice(-20).reverse()){
       const body=localStorage.getItem(key)
       if(!body?.startsWith(d.pub+':'))continue
-      const r=await fetch(url+'/ta',{...options(),method:'POST',body})
+      const r=await fetch(url+'/ta',{...options(),method:'POST',headers:{'ngrok-skip-browser-warning':'true'},body})
       if(r.status===204){
         localStorage.removeItem(key)
         if(latest?.key===key) latest.label.textContent='記録を送信しました'
