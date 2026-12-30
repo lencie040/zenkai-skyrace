@@ -1,20 +1,20 @@
 // レース1回ぶんの進行：コースの仕掛け、当たり判定、カメラ
-import * as THREE from 'three';
-import { Track, buildTrackMesh, FXU, clamp, lerp, damp, mod, smooth } from './track.js';
-import { scenery, merge } from './scenery.js';
-import { toon, TOON, CharModel, loadChar, charLod } from './model.js';
-import { Q, seg, det } from './quality.js';
-import { Fx, SpeedLines, K, matAdd } from './fx.js';
-import { Racer, CLASSES, CPUS, DRCOL, SCALE, BASE } from './racer.js';
-import { Items, makeTrain } from './items.js';
-import { Recorder, Ghost } from './ghost.js';
-import { LANDS, marshmallow, chocoFall, pendulum, iceRing, PEND, PENDR, ICER } from './lands.js';
-import { gimmicks2 } from './lands2.js';
-import { gimmicks3 } from './lands3.js';
-import { gimmicks4 } from './lands4.js';
-import { gimmicks5 } from './lands5.js';
-import { gimmicks6 } from './lands6.js';
-import { gimmicks7 } from './lands7.js';
+import * as THREE from '../lib/three.module.min.js?v=1.8.2';
+import { Track, buildTrackMesh, FXU, clamp, lerp, damp, mod, smooth } from './track.js?v=1.8.2';
+import { scenery, merge } from './scenery.js?v=1.8.2';
+import { toon, TOON, CharModel, loadChar, charLod } from './model.js?v=1.8.2';
+import { Q, seg, det } from './quality.js?v=1.8.2';
+import { Fx, SpeedLines, K, matAdd } from './fx.js?v=1.8.2';
+import { Racer, CLASSES, CPUS, DRCOL, SCALE, BASE } from './racer.js?v=1.8.2';
+import { Items, makeTrain } from './items.js?v=1.8.2';
+import { Recorder, Ghost } from './ghost.js?v=1.8.2';
+import { LANDS, marshmallow, chocoFall, pendulum, iceRing, PEND, PENDR, ICER } from './lands.js?v=1.8.2';
+import { gimmicks2 } from './lands2.js?v=1.8.2';
+import { gimmicks3 } from './lands3.js?v=1.8.2';
+import { gimmicks4 } from './lands4.js?v=1.8.2';
+import { gimmicks5 } from './lands5.js?v=1.8.2';
+import { gimmicks6 } from './lands6.js?v=1.8.2';
+import { gimmicks7 } from './lands7.js?v=1.8.2';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M4 = new THREE.Matrix4(), v1 = V(), v2 = V(), v3 = V(), qr = new THREE.Quaternion(), qy = new THREE.Quaternion(), AY = V(0, 1, 0), AZ = V(0, 0, 1);
 const FMAX = 260, FP = 5.2;
 

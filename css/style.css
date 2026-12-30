@@ -193,3 +193,6 @@ body.aim,body.aim *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .rs1 p{display:flex;justify-content:space-between;align-items:baseline}.rs1 p b{font-size:2em;line-height:1.2}.rs1 p b small{font-size:.6em}.rs1 .s b{font-size:1.25em}.rs1 .gauge{display:block;height:calc(var(--u)*.8);background:#1c23501c;margin:.2em 0 .5em}.rs1 .gauge::before{content:"";display:block;height:100%;width:calc(var(--v)*100%);background:var(--gold)}.rs1 .nw{justify-content:center;background:var(--gold);font-size:1.15em;margin-top:.4em}
 @media (max-height:520px){.sg .sn b{font-size:.94em;line-height:1.15}.sg .sn small{display:block;font-size:.76em;line-height:1.25}.wv{display:none}.rhm .mp .jk{width:calc(var(--u)*7);height:calc(var(--u)*7)}.rkb{font-size:6em}}
 @media (prefers-reduced-motion:reduce){#rh *,.in .rkb{animation:none!important}}
+
+.boot{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:1em;padding:8vw;text-align:center;color:#fff;font-size:17px}.boot b{font-size:22px}.boot p{max-width:32em}.boot small{opacity:.7;word-break:break-all}
+#ui .boot button{font:800 18px var(--round);color:var(--navy);background:var(--gold);padding:.7em 1.4em}

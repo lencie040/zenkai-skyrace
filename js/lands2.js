@@ -1,11 +1,11 @@
 // 古樹の森・雷の宮・舞踏城の景色と、その3コースだけのしかけ
-import * as THREE from 'three';
-import { toon } from './model.js';
-import { FXU, mod, CR } from './track.js';
-import { matAdd } from './fx.js';
-import { merge, M, rock } from './scenery.js';
-import { put, cyl, cone, box, ball, tower, tree } from './decor.js';
-import { Q, seg } from './quality.js';
+import * as THREE from '../lib/three.module.min.js?v=1.8.2';
+import { toon } from './model.js?v=1.8.2';
+import { FXU, mod, CR } from './track.js?v=1.8.2';
+import { matAdd } from './fx.js?v=1.8.2';
+import { merge, M, rock } from './scenery.js?v=1.8.2';
+import { put, cyl, cone, box, ball, tower, tree } from './decor.js?v=1.8.2';
+import { Q, seg } from './quality.js?v=1.8.2';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, OUT = '\n#include <colorspace_fragment>\n';
 const ring = (n, r, f, a0 = 0) => Array.from({ length: n }, (_, i) => { const a = a0 + i / n * TAU; return f(Math.cos(a) * r, Math.sin(a) * r, a, i); }).flat();
 const blob = (r, c, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) => [new THREE.IcosahedronGeometry(r, (Q.res > 2 ? 2 : 1) - (r < 1.2)), c, M(x, y, z, sx, sy, sz)];

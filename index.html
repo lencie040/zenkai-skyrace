@@ -11,17 +11,25 @@
 <link rel="icon" href="assets/icon/11.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=1.8.1">
+<link rel="stylesheet" href="css/style.css?v=1.8.2">
 <script>
 // 新しい版が公開されていたら読み直す（ほかのアプリから戻ったときにも、main.js から呼ぶ）
-window.VER='1.8.1';
+window.VER='1.8.2';
 window.newer=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(({v})=>{
   const S=sessionStorage,[o,t]=(S.getItem('upd')||'').split('|');if(!v||v===VER||o===v&&Date.now()-t<6e4)return; // 切り替わらないときに何度も読み直さない
   S.setItem('upd',v+'|'+Date.now());const u=new URL(location);u.searchParams.set('v',v);location.replace(u);
 }).catch(()=>{});
 {const u=new URL(location);if(u.searchParams.has('v')){u.searchParams.delete('v');history.replaceState(null,'',u)}}newer();
 </script>
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js?v=1.8.1","./js/arenas.js":"./js/arenas.js?v=1.8.1","./js/audio.js":"./js/audio.js?v=1.8.1","./js/battle.js":"./js/battle.js?v=1.8.1","./js/bitems.js":"./js/bitems.js?v=1.8.1","./js/chars.js":"./js/chars.js?v=1.8.1","./js/decor.js":"./js/decor.js?v=1.8.1","./js/fx.js":"./js/fx.js?v=1.8.1","./js/ghost.js":"./js/ghost.js?v=1.8.1","./js/hud.js":"./js/hud.js?v=1.8.1","./js/input.js":"./js/input.js?v=1.8.1","./js/items.js":"./js/items.js?v=1.8.1","./js/lands.js":"./js/lands.js?v=1.8.1","./js/lands2.js":"./js/lands2.js?v=1.8.1","./js/lands3.js":"./js/lands3.js?v=1.8.1","./js/lands4.js":"./js/lands4.js?v=1.8.1","./js/lands5.js":"./js/lands5.js?v=1.8.1","./js/lands6.js":"./js/lands6.js?v=1.8.1","./js/lands7.js":"./js/lands7.js?v=1.8.1","./js/main.js":"./js/main.js?v=1.8.1","./js/menu.js":"./js/menu.js?v=1.8.1","./js/model.js":"./js/model.js?v=1.8.1","./js/nav.js":"./js/nav.js?v=1.8.1","./js/net.js":"./js/net.js?v=1.8.1","./js/post.js":"./js/post.js?v=1.8.1","./js/quality.js":"./js/quality.js?v=1.8.1","./js/race.js":"./js/race.js?v=1.8.1","./js/racer.js":"./js/racer.js?v=1.8.1","./js/rhythm.js":"./js/rhythm.js?v=1.8.1","./js/rmenu.js":"./js/rmenu.js?v=1.8.1","./js/room.js":"./js/room.js?v=1.8.1","./js/rtrack.js":"./js/rtrack.js?v=1.8.1","./js/scenery.js":"./js/scenery.js?v=1.8.1","./js/songdata.js":"./js/songdata.js?v=1.8.1","./js/songs.js":"./js/songs.js?v=1.8.1","./js/stages.js":"./js/stages.js?v=1.8.1","./js/track.js":"./js/track.js?v=1.8.1","./js/unlock.js":"./js/unlock.js?v=1.8.1","./lib/meshopt_decoder.module.js":"./lib/meshopt_decoder.module.js?v=1.8.1"}}</script>
+<script>
+// 古い Safari（iPadOS 15 など）に足りない命令を補う
+if(![].at){var at=function(i){i=Math.trunc(i)||0;return this[i<0?i+this.length:i]};Object.defineProperty(Array.prototype,'at',{value:at,writable:true,configurable:true});Object.defineProperty(String.prototype,'at',{value:at,writable:true,configurable:true})}
+if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(+r||0,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
+// 起動できなかったときは、背景だけで止まらずに理由を出す（起動したら window.__app ができる）
+window.bootNG=function(m){if(window.__app)return;var u=document.getElementById('ui');if(!u||u.querySelector('.ng'))return;u.innerHTML='<div class="boot ng"><b>ゲームを始められませんでした</b><p>通信の状態をたしかめて、もう一度お試しください。変わらないときは、iPadやスマホ、ブラウザを新しい版に更新してください。</p><button onclick="location.reload()">もう一度読みこむ</button><small></small></div>';u.querySelector('small').textContent='Ver.'+VER+' / '+m};
+addEventListener('error',function(e){if(e.target&&e.target.tagName==='SCRIPT')bootNG('読みこみ失敗');else if(e.message)bootNG(e.message+' '+(e.filename||'').split('/').pop().split('?')[0]+':'+(e.lineno||0))},true);
+addEventListener('unhandledrejection',function(e){bootNG(String(e.reason&&e.reason.message||e.reason))});
+</script>
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -37,9 +45,9 @@ window.newer=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>
   <div id="warn"></div><div id="msg"></div><div id="cnt"></div><div id="feed"></div><div id="cut"></div><div id="wrong"></div><div id="intro"></div>
 </div>
 <div id="touch" hidden><div class="tz"></div><div class="dz" data-t="drift"></div><div class="tpad"><i></i></div><button data-t="drift" class="tb drift">ドリフト</button><button data-t="item" class="tb item" aria-label="アイテム"><span id="ti"></span></button><button data-t="back" class="tb back">後ろ</button><button data-t="dash" class="tb dash" hidden><svg viewBox="0 0 64 64" fill="none" stroke="#1c2350" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><g transform="translate(32 31) rotate(24)"><path d="M0 24C-14 11-13-11 3-26 14-10 13 12 0 24Z" fill="#ffd34d"/><path d="M0 28 2-10M0 10-7 2M0 4 8-5"/></g></svg><span>ダッシュ</span></button><button data-t="swap" class="tb swap" aria-label="アイテムの入れ替え" hidden><span id="ts"></span></button><button class="tb pause" id="tpause" aria-label="一時停止">Ⅱ</button></div>
-<div id="ui"></div>
+<div id="ui"><div class="boot"><b>読みこみ中…</b></div></div>
 <div id="rot"><div><b>スマホを横に向けてください</b><p>横にしても変わらないときは、画面の向きのロックを外してください。</p><button hidden>全画面の横向きで遊ぶ</button></div></div>
 <noscript>このゲームにはJavaScriptが必要です。</noscript>
-<script type="module" src="js/main.js?v=1.8.1"></script>
+<script type="module" src="js/main.js?v=1.8.2"></script>
 </body>
 </html>

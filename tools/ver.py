@@ -6,11 +6,13 @@ import json, pathlib, re, sys
 v = sys.argv[1]
 assert re.fullmatch(r'\d+(\.\d+)+', v), '版番号は 1.3.1 のように書く'
 root = pathlib.Path(__file__).resolve().parent.parent
-mods = {'three': f'./lib/three.module.min.js?v={v}'}
-mods.update({f'./{p.relative_to(root)}': f'./{p.relative_to(root)}?v={v}' for p in sorted(root.glob('js/*.js')) + [root / 'lib/meshopt_decoder.module.js']})
+# プログラムどうしの import にも版番号を付ける（importmap は iPadOS 16.3 以前で使えず、起動しなくなるので使わない）
+for p in sorted(root.glob('js/*.js')):
+    t = p.read_text('utf8')
+    u = re.sub(r"(\bfrom ')(?:three|(\.\.?/[\w./-]+?\.js))(?:\?v=[\d.]+)?'", lambda m: f"{m[1]}{m[2] or '../lib/three.module.min.js'}?v={v}'", t)
+    if u != t: p.write_text(u, 'utf8')
 f = root / 'index.html'; s = f.read_text('utf8')
 for pat, new in [
-    (r'<script type="importmap">.*?</script>', '<script type="importmap">' + json.dumps({'imports': mods}, separators=(',', ':')) + '</script>'),
     (r'href="css/style\.css[^"]*"', f'href="css/style.css?v={v}"'),
     (r'src="js/main\.js[^"]*"', f'src="js/main.js?v={v}"'),
     (r"window\.VER='[^']*'", f"window.VER='{v}'"),
