@@ -1,18 +1,18 @@
 import {submit, settings as skySettings, record as skyRecord} from './sky-link.mjs?v=1.9.0';
 // 画面：タイトル、キャラ選択、コース選択、読み込み、一時停止、結果、あそびかた、設定
-import * as THREE from '../lib/three.module.min.js?v=1.8.2';
-import { CHARS, CHAR, STAT_NAMES, ITEMS, ICON } from './chars.js?v=1.8.2';
-import { STAGES, CUPS, WORLDS, cupW, stageW, stageOf, keyOf, nameR } from './stages.js?v=1.8.2';
-import { ARENAS, plan } from './arenas.js?v=1.8.2';
-import { TIMES } from './battle.js?v=1.8.2';
-import { BUNI, BW } from './bitems.js?v=1.8.2';
-import { Track } from './track.js?v=1.8.2';
-import { CLASSES, CPUS } from './racer.js?v=1.8.2';
-import { CharModel, loadChar, TOON } from './model.js?v=1.8.2';
-import { fmt, esc } from './hud.js?v=1.8.2';
-import { LEVELS } from './quality.js?v=1.8.2';
-import { getGhost, putGhost } from './ghost.js?v=1.8.2';
-import { PASS, lockOf, goalOf, cleared, isOpen, topCpu, finish, left, winCpu } from './unlock.js?v=1.8.2';
+import * as THREE from '../lib/three.module.min.js?v=1.9.1';
+import { CHARS, CHAR, STAT_NAMES, ITEMS, ICON } from './chars.js?v=1.9.1';
+import { STAGES, CUPS, WORLDS, cupW, stageW, stageOf, keyOf, nameR } from './stages.js?v=1.9.1';
+import { ARENAS, plan } from './arenas.js?v=1.9.1';
+import { TIMES } from './battle.js?v=1.9.1';
+import { BUNI, BW } from './bitems.js?v=1.9.1';
+import { Track } from './track.js?v=1.9.1';
+import { CLASSES, CPUS } from './racer.js?v=1.9.1';
+import { CharModel, loadChar, TOON } from './model.js?v=1.9.1';
+import { fmt, esc } from './hud.js?v=1.9.1';
+import { LEVELS } from './quality.js?v=1.9.1';
+import { getGhost, putGhost } from './ghost.js?v=1.9.1';
+import { PASS, lockOf, goalOf, cleared, isOpen, topCpu, finish, left, winCpu } from './unlock.js?v=1.9.1';
 const $ = s => document.querySelector(s), ui = $('#ui'), PTS = [15, 12, 10, 8, 6, 4, 2, 1], V = (x, y, z) => new THREE.Vector3(x, y, z);
 const S = b => `<svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${b}</svg>`;
 const IC = {

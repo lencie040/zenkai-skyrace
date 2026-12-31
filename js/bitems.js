@@ -1,9 +1,9 @@
 // バトルのアイテム。レースと同じ顔ぶれを、広い空のどこへでも飛ばせるようにしたもの
-import * as THREE from '../lib/three.module.min.js?v=1.8.2';
-import { Items, makeTrain, makeTree, makePumpkin } from './items.js?v=1.8.2';
-import { clamp } from './track.js?v=1.8.2';
-import { K, matAdd } from './fx.js?v=1.8.2';
-import { toon } from './model.js?v=1.8.2';
+import * as THREE from '../lib/three.module.min.js?v=1.9.1';
+import { Items, makeTrain, makeTree, makePumpkin } from './items.js?v=1.9.1';
+import { clamp } from './track.js?v=1.9.1';
+import { K, matAdd } from './fx.js?v=1.9.1';
+import { toon } from './model.js?v=1.9.1';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), v1 = V(), v2 = V(), v3 = V();
 // 出やすさ。キャラクターの得意なアイテム（pool）は2倍出やすい
 export const BW = { shot: 4, homing: 3.4, bomb: 3.4, trap: 2.2, fake: 1.6, boost: 1.8, shield: 2, hook: 1.8, steal: 1.2, star: .8, fog: .7, bell: .45 };

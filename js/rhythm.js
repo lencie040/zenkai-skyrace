@@ -1,15 +1,15 @@
 // リズムモード：曲といっしょに一本道を飛び、音に合わせて並んだ輪をくぐる。
 // 進んだ距離は曲の時刻だけで決まるので、どこを飛んでもゴールまでの時間は同じ
-import * as THREE from '../lib/three.module.min.js?v=1.8.2';
-import { Race } from './race.js?v=1.8.2';
-import { Racer, BASE } from './racer.js?v=1.8.2';
-import { FXU, clamp, damp, lerp } from './track.js?v=1.8.2';
-import { scenery } from './scenery.js?v=1.8.2';
-import { TOON } from './model.js?v=1.8.2';
-import { Fx, K, matAdd } from './fx.js?v=1.8.2';
-import { Q, seg } from './quality.js?v=1.8.2';
-import { songTrack, songMesh, RU, S0 } from './rtrack.js?v=1.8.2';
-import { chart, energy, LV, RW, RH, VX, VY } from './songs.js?v=1.8.2';
+import * as THREE from '../lib/three.module.min.js?v=1.9.1';
+import { Race } from './race.js?v=1.9.1';
+import { Racer, BASE } from './racer.js?v=1.9.1';
+import { FXU, clamp, damp, lerp } from './track.js?v=1.9.1';
+import { scenery } from './scenery.js?v=1.9.1';
+import { TOON } from './model.js?v=1.9.1';
+import { Fx, K, matAdd } from './fx.js?v=1.9.1';
+import { Q, seg } from './quality.js?v=1.9.1';
+import { songTrack, songMesh, RU, S0 } from './rtrack.js?v=1.9.1';
+import { chart, energy, LV, RW, RH, VX, VY } from './songs.js?v=1.9.1';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), v1 = V(), v2 = V(), v3 = V(), M4 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), qz = new THREE.Quaternion(), AY = V(0, 1, 0), AZ = V(0, 0, 1), C = new THREE.Color();
 const POOL = 56, FAR = 640, HOT = '\n#include <colorspace_fragment>\n';
 export class Rhythm extends Race {

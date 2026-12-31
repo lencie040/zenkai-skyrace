@@ -1,7 +1,7 @@
 // 全界オデッセイの3Dモデルを読み、飛行のポーズをつける
-import * as THREE from '../lib/three.module.min.js?v=1.8.2';
-import { MeshoptDecoder } from '../lib/meshopt_decoder.module.js?v=1.8.2';
-import { Q, HI } from './quality.js?v=1.8.2';
+import * as THREE from '../lib/three.module.min.js?v=1.9.1';
+import { MeshoptDecoder } from '../lib/meshopt_decoder.module.js?v=1.9.1';
+import { Q, HI } from './quality.js?v=1.9.1';
 
 export const TOON = { uTime: { value: 0 }, uRimCol: { value: new THREE.Color(0xfff3d8) }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
 const ramps = {};
@@ -94,6 +94,7 @@ async function read(id, k) {
     col[i * 4 + 3] = 65535; mat[i] = B.p[i * 8 + 6]; out[i] = B.p[i * 8 + 7] / 100;
     for (let k = 0; k < 4; k++) { si[i * 4 + k] = B.k[i * 8 + k]; sw[i * 4 + k] = B.k[i * 8 + 4 + k]; }
   }
+  if (id === 7) fitRenHair(h.bones, pos, si, sw);
   const at = { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(nor, 4, true), color: new THREE.BufferAttribute(col, 4, true), aMat: new THREE.BufferAttribute(mat, 1), aOut: new THREE.BufferAttribute(out, 1), skinIndex: new THREE.BufferAttribute(si, 4), skinWeight: new THREE.BufferAttribute(sw, 4, true) };
   const geo = ['i0', 'i1'].map(k => { const g = new THREE.BufferGeometry(); for (const a in at) g.setAttribute(a, at[a]); g.setIndex(new THREE.BufferAttribute(new Uint32Array(B[k].buffer), 1)); return g; });
   const def = { h, geo, face: null, tex: {} };
@@ -102,6 +103,21 @@ async function read(id, k) {
     await Promise.all(['normal', 'half', 'happy', 'hurt', 'fierce'].map(async f => { const t = await texL.loadAsync(`${base}${id}_${f}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Q.res > 2 ? 16 : 4; def.tex[f] = t; }));
   }
   return def;
+}
+
+// レンシェーの横髪と後ろ髪。束の上端を頭の丸みの内側に収め、根元だけ頭に固定する。
+// 標準・最高とも、近景と遠景で共有する頂点に読み込み時の一度だけ適用する。
+function fitRenHair(bones, pos, si, sw) {
+  const head = bones.findIndex(b => b[0] === 'head');
+  const roots = bones.map(([name, parent]) => parent === head && /^bk[0-6]0$/.test(name));
+  for (let i = 0; i < pos.length / 3; i++) {
+    const p = i * 3, w = i * 4, y = pos[p + 1];
+    if (y <= 1.20 || !roots[si[w]] || sw[w] !== 255) continue;
+    const t = THREE.MathUtils.smoothstep(y, 1.285, 1.36);
+    const shrink = 1 - .27 * ((y - 1.20) / .175) ** 3;
+    pos[p] *= shrink; pos[p + 2] *= shrink;
+    si[w + 1] = head; sw[w + 1] = Math.round(255 * t); sw[w] = 255 - sw[w + 1];
+  }
 }
 
 function wingMesh(col) { // 翼を持たないキャラには、光の翼をつける

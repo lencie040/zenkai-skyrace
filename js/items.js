@@ -1,9 +1,9 @@
 // アイテムと、11人それぞれの固有アイテム
-import * as THREE from '../lib/three.module.min.js?v=1.8.2';
-import { ITEMS } from './chars.js?v=1.8.2';
-import { clamp, damp, mod, lerp } from './track.js?v=1.8.2';
-import { K, matAdd } from './fx.js?v=1.8.2';
-import { toon } from './model.js?v=1.8.2';
+import * as THREE from '../lib/three.module.min.js?v=1.9.1';
+import { ITEMS } from './chars.js?v=1.9.1';
+import { clamp, damp, mod, lerp } from './track.js?v=1.9.1';
+import { K, matAdd } from './fx.js?v=1.9.1';
+import { toon } from './model.js?v=1.9.1';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), v0 = V(), M4 = new THREE.Matrix4();
 const starShape = (r, n = 5, k = .5) => { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI + Math.PI / 2, q = i % 2 ? r * k : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } return new THREE.ExtrudeGeometry(s, { depth: r * .25, bevelEnabled: true, bevelSize: r * .08, bevelThickness: r * .08, bevelSegments: 1 }).center(); };
 export const makeTrain = (cars = 1, cols = ['#5fc4c6', '#ffd9ec', '#ffe08a']) => { // 夢の列車
@@ -136,22 +136,51 @@ export class Items {
     for (const o of tg) { if (o.safe || o.shield > 0) { o.shield = 0; continue; } o.rew = 1.15; o.dr = 0; o.bT = 0; o.hbk = 0; R.on('rewind', o, r); R.fx.ring(o.p, o.f.t, 0x8fc8ff, 1, 7, .6); } r.boost(1.1, 1.34);
   }
   u3(r, ahead) { // グラムシェー：入れ替わり
-    const R = this.race, A = ahead.sort((a, b) => a.prog - b.prog), E = this.ev, o = this.pick(r, A[1] || A[0]); r.ghost = 4; const dark = [0x7a3aff, 0xc41f3a, 0x2a1050]; R.flash('#2a1050', .75);
+    // 2つ前まで。遠い相手や近道の中へは飛ばない。通信相手は発動側の判定を再生する。
+    const R = this.race, E = this.ev, A = ahead.filter(o => o.prog - r.prog <= 240).sort((a, b) => a.prog - b.prog);
+    const o = this.pick(r, A[1] || A[0]);
+    const targetable = o && o !== r && !o.done && !o.safe && !o.out && !(o.resc > 0 || o.rew > 0);
+    const canSwap = !r.out && targetable;
+    const guarded = r.remote ? E.gd : canSwap && o.shield > 0;
+    if (guarded && o) { if (E) E.gd = 1; o.shield = 0; R.on('guard', o); }
+    const swap = r.remote ? o && E.sw : canSwap && !guarded;
+    r.ghost = 2.5;
+    const dark = [0x7a3aff, 0xc41f3a, 0x2a1050]; R.flash('#2a1050', .75);
     const bats = p => { for (let i = 0; i < 3; i++) R.fx.burst(p, { n: 16, color: dark, speed: 26, size: 2.4, life: 1, k: i ? K.leaf : K.puff, add: i ? 1 : 0, drag: 2 }); R.fx.ball(p, 0x7a3aff, 1, 12, .6, .7); };
-    const sw = r.remote ? !!(E.sw && o) : !!(o && o.prog - r.prog < 700 && !(o.star > 0 || o.train > 0)); if (sw) { bats(r.p); bats(o.p); const [a, b] = r.remote ? E.sw : [[r.prog, r.x, r.y], [o.prog, o.x, o.y]]; if (E) E.sw = [a, b]; if (![...a, ...b].every(Number.isFinite)) return; if (!r.remote) r.place(b[0] + 3, b[1], b[2]); if (!o.remote && !(o.star > 0 || o.train > 0)) o.place(a[0], a[1], a[2]); r.hist.length = o.hist.length = 0; r.lap = Math.max(r.lap, Math.floor(r.prog / R.track.L) + 1); r.v = Math.max(r.v, r.top); o.inv = 1.2; R.on('swap', r, o); R.fx.run(null, .15, null, () => this.blast(r, mod(b[0] + 3, R.track.L), b[1], b[2], 15)); }
-    else for (let i = -1; i <= 1; i++) this.trap(r, r.s - 8 - Math.abs(i) * 3, i * 7, r.y); r.boost(1, 1.32);
+    if (!swap) {
+      for (let i = -1; i <= 1; i++) this.trap(r, r.s - 8 - Math.abs(i) * 3, i * 7, r.y);
+      r.boost(1, 1.32);
+      return;
+    }
+    const [a, b] = r.remote ? E.sw : [[r.prog, r.x, r.y], [o.prog, o.x, o.y]];
+    if (![...a, ...b].every(Number.isFinite)) return;
+    if (E) E.sw = [a, b];
+    bats(r.p); bats(o.p);
+    if (!r.remote) {
+      r.place(b[0] + 3, b[1], b[2]); r.hist.length = 0;
+      r.lap = Math.max(r.lap, Math.floor(r.prog / R.track.L) + 1); r.v = Math.max(r.v, r.top);
+    }
+    if (!o.remote) { // 通知が届くまでにゴールや防御が間に合っていれば、相手を戻さない
+      if (!targetable) return;
+      if (o.shield > 0) { o.shield = 0; R.on('guard', o); return; }
+      o.place(a[0], a[1], a[2]); o.hist.length = 0; o.inv = 1.2;
+    }
+    R.on('swap', r, o);
   }
   u5(r) { // ミルキキシェー：夢の特急
-    const R = this.race; r.train = 5; r.inv = 0; const t = makeTrain(4), tr = R.track, H = [], m = new THREE.Matrix4(), a = V(), b = V();
+    const R = this.race; r.train = 4.1; r.inv = 0; const t = makeTrain(4), tr = R.track, H = [], m = new THREE.Matrix4(), a = V(), b = V();
     // 各車両は、先頭が通った跡（進んだ距離ごとの位置）をたどる
     const at = (p, o) => { let i = 0; while (i < H.length - 1 && H[i + 1][0] > p) i++; const h = H[i], n = H[i + 1] || h, k = h[0] > n[0] ? clamp((h[0] - p) / (h[0] - n[0]), 0, 1) : 0; return tr.pos(p, lerp(h[1], n[1], k), lerp(h[2], n[2], k) - 1, o); };
-    R.fx.run(t, 5, (k, dt) => { if (H.length && r.prog < H[0][0] - 1) H.length = 0; H.unshift([r.prog, r.x, r.y]); while (H.length > 2 && H[H.length - 2][0] < r.prog - 60) H.pop(); const sc = Math.max(.01, Math.min(1, k * 12, (1 - k) * 12));
+    R.fx.run(t, r.train, (k, dt) => { if (H.length && r.prog < H[0][0] - 1) H.length = 0; H.unshift([r.prog, r.x, r.y]); while (H.length > 2 && H[H.length - 2][0] < r.prog - 60) H.pop(); const sc = Math.max(.01, Math.min(1, k * 12, (1 - k) * 12));
       t.userData.cars.forEach((c, i) => { const p = r.prog - i * 10.5; at(p, c.position); at(p + 3.2, a); at(p - 3.2, b); c.quaternion.setFromRotationMatrix(m.lookAt(a, b, tr.at(p, this.f3 ||= {}).u)); c.scale.setScalar(sc); });
       if (Math.random() < dt * 50) R.fx.burst(r.p, { n: 2, color: [0xffe08a, 0xffb0dc, 0x9fe8ff], speed: 9, size: 2, life: .9, k: K.star, spread: 3 }); }, () => { r.inv = 1; r.boost(.6, 1.25); });
   }
   u6(r, ahead) { // ルミフィア：光球おとし
-    const R = this.race, A = ahead.sort((a, b) => a.prog - b.prog), tg = this.pick(r, A.find(o => o.prog - r.prog > 25) || A[0] || R.racers.filter(o => o !== r).sort((a, b) => b.prog - a.prog)[0]); r.shield = Math.max(r.shield, 6); r.boost(1.2, 1.34); if (!tg) return;
-    this.drop(r, tg, { rad: 27, wait: 1.5, col: [0xfff3b0, 0xffb0dc, 0x9fd0ff], size: 11, mat: new THREE.MeshBasicMaterial({ color: 0xfff6d0 }), halo: 0xffe28a, end: (s, x, y) => { for (let i = 0; i < 12; i++) R.addFeather(s + 6 + i * 4, clamp(x + Math.sin(i) * 7, -13, 13), clamp(y + Math.cos(i * 1.7) * 5, -7, 7)); } });
+    const R = this.race, A = ahead.sort((a, b) => a.prog - b.prog), tg = this.pick(r, A.find(o => o.prog - r.prog > 25) || A[0] || R.racers.filter(o => o !== r && !o.done).sort((a, b) => b.prog - a.prog)[0]);
+    if (!r.remote) r.fe = Math.min(10, r.fe + 5); // 通信相手の枚数は位置の通知で届く
+    r.mag = Math.max(r.mag, 5);
+    r.shield = Math.max(r.shield, 6); r.boost(2.4, 1.35); if (!tg) return;
+    this.drop(r, tg, { rad: 30, wait: 1.1, col: [0xfff3b0, 0xffb0dc, 0x9fd0ff], size: 11, mat: new THREE.MeshBasicMaterial({ color: 0xfff6d0 }), halo: 0xffe28a, end: (s, x, y) => { for (let i = 0; i < 12; i++) R.addFeather(s + 6 + i * 4, clamp(x + Math.sin(i) * 7, -13, 13), clamp(y + Math.cos(i * 1.7) * 5, -7, 7)); } });
   }
   drop(r, tg, o) { // 空から大きなものを落とす
     const R = this.race, g = new THREE.Group(), b = new THREE.Mesh(new THREE.IcosahedronGeometry(o.size, o.det ?? 4), o.mat), h = new THREE.Mesh(new THREE.SphereGeometry(o.size * 1.4, 20, 14), matAdd(o.halo, .35)); g.add(b, h); const mk = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 48), matAdd(o.halo, .9)); R.scene.add(mk); let s = tg.s, x = tg.x, y = tg.y, lead = 0; const T = o.wait + .55; R.on('drop', r, tg);
@@ -162,7 +191,8 @@ export class Items {
   }
   u7(r) { // レンシェー：木槌と巨木
     const R = this.race, h = new THREE.Group(); h.add(new THREE.Mesh(new THREE.CylinderGeometry(.7, .7, 16, 10).translate(0, 8, 0), toon({ color: '#8a5a38' })), new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 11, 18).rotateX(Math.PI / 2).translate(0, 17, 0), toon({ color: '#b07a48' }))); for (const z of [-5.4, 5.4]) h.add(new THREE.Mesh(new THREE.CylinderGeometry(5, 5, .9, 18).rotateX(Math.PI / 2).translate(0, 17, z), toon({ color: '#8cbf4a' })));
-    let hit = false; R.fx.run(h, .8, k => { this.place(h, r.s + 4, r.x, r.y - 2); h.rotateX(-1 + 2.6 * Math.min(1, (k / .5) ** 3)); h.scale.setScalar(Math.min(1, k * 8) * (k > .8 ? (1 - k) * 5 : 1) + .01); if (k > .5 && !hit) { hit = true; const p = R.track.pos(r.s + 14, r.x, r.y - 2, V()); R.fx.boom(p, [0xffd36a, 0x8cbf4a], 20, r.f.t.clone()); R.shake(r.s, 1); R.sound('bigboom', r.s); this.blast(r, r.s + 6, r.x, r.y, 24, { t: 1.2 }); wave(); } }); r.boost(1, 1.32);
+    let hit = false; R.fx.run(h, .8, k => { this.place(h, r.s + 4, r.x, r.y - 2); h.rotateX(-1 + 2.6 * Math.min(1, (k / .5) ** 3)); h.scale.setScalar(Math.min(1, k * 8) * (k > .8 ? (1 - k) * 5 : 1) + .01); if (k > .5 && !hit) { hit = true; const p = R.track.pos(r.s + 14, r.x, r.y - 2, V()); R.fx.boom(p, [0xffd36a, 0x8cbf4a], 20, r.f.t.clone()); R.shake(r.s, 1); R.sound('bigboom', r.s); this.blast(r, r.s + 6, r.x, r.y, 29, { t: 1.2 }); wave(); } });
+    r.shield = Math.max(r.shield, 5); r.boost(3, 1.38);
     const wave = () => { let d = 34, n = 0, s0 = r.s; const e = R.fx.run(null, 2.6, (k) => { while (d < 34 + k * 330 && n < 11) { const s = mod(s0 + d, R.track.L), f = R.track.at(s), x = [-.5, .45, -.05, .6, -.6][n % 5] * f.w, t = makeTree(); this.place(t, s, x, -f.h - 4); const o = { type: 'tree', s, x, y: 0, r: 2.6, tall: true, hard: true, own: r }; R.fx.burst(t.position, { n: 14, color: [0x8cd45a, 0xffd36a], k: K.leaf, speed: 22, size: 1.8, life: .9 }); for (const q of R.racers) if (q !== r && Math.abs(R.track.gap(q.s, s)) < 13 && Math.abs(q.x - x) < 8) q.hit(r, { t: 1.2 }); R.solids.push(o); this.add({ type: 'fx', s, x, y: 0, r: 0, life: 9, obj: t, upd: (dt, e) => { const g = Math.min(1, e.t * 3.2, e.life * 2); t.scale.set(g, Math.max(.01, g * (1 + .25 * Math.sin(Math.min(1, e.t * 3.2) * Math.PI))), g); }, end: () => { R.solids.splice(R.solids.indexOf(o), 1); } }); d += 30; n++; } }); };
   }
   u9(r) { // フィレイシェー：チョコの隕石
@@ -174,24 +204,25 @@ export class Items {
     return this.add({ type: 'fx', s: a, x: 0, y: 0, r: 0, life, obj: g, a, b, upd: (dt, e) => { for (const q of R.racers) { const k = tr.gap(q.s, a); if (k > 0 && k < b - a) { if (q !== r) { if (!q.safe) { q.slow = .2; q.slowK = slow; } } else q.wind = Math.max(q.wind, .2); } } upd?.(dt, e); }, end });
   }
   u10(r) { // 聖夜ルミフィア：時を止める
-    const R = this.race; R.flash('#ffffff', .85); R.stopT = 2.5; R.stopBy = r; for (const o of R.racers) if (o !== r && !o.done) { if (o.star > 0 || o.mochi > 0 || o.com) continue; if (o.shield > 0) { o.shield = 0; continue; } o.freeze = 2.3; R.fx.ring(o.p, o.f.t, 0xdff4ff, 1, 6, .8); R.on('freeze', o, r); } r.boost(2.3, 1.3);
+    const R = this.race; R.flash('#ffffff', .85); R.stopT = 2.5; R.stopBy = r; for (const o of R.racers) if (o !== r && !o.done) { if (o.star > 0 || o.mochi > 0 || o.com) continue; if (o.shield > 0) { o.shield = 0; continue; } o.freeze = 2.3; R.fx.ring(o.p, o.f.t, 0xdff4ff, 1, 6, .8); R.on('freeze', o, r); } r.boost(2.4, 1.32);
     R.fx.run(null, 2.5, (k, dt) => { for (let i = 0; i < 3; i++) { const p = R.track.pos(r.s + 20 + Math.random() * 90, (Math.random() - .5) * 50, 14 + Math.random() * 12, V()); R.fx.burst(p, { n: 1, color: [0xffffff, 0xdff4ff, 0xffe28a], speed: 3, size: 1.5, life: 1.6, k: i ? K.glow : K.star, grav: 9 }); } });
   }
   u11(r) { // もちのー：巨大な餅
     const R = this.race; r.mochi = 7; r.inv = 0; R.fx.ball(r.p, 0xfff1a8, 1, 14, .6); R.fx.ring(r.p, r.f.t, 0xf2c93a, 2, 16, .6);
   }
   u12(r, ahead) { // レンゲツシェー：神撃
-    const R = this.race; r.bolt = 4.2; r.inv = 0; R.flash('#ffd0ea', .6); R.fx.bolt(r.p.clone().addScaledVector(r.f.u, 80), r.p, 0xff8fc0, 1.4, .5); let t = 0;
-    R.fx.run(null, 4.2, (k, dt) => { t -= dt; if (Math.random() < dt * 40) R.fx.burst(r.p, { n: 3, color: [0xff8fc0, 0xffe88a, 0xffffff], speed: 16, size: 1.6, life: .4, k: K.star }); if (t > 0) return; t = .28; const o = R.racers.filter(q => q !== r && !q.done && !(q.inv > 0) && Math.abs(R.track.gap(q.s, r.s)) < 55).sort((a, b) => Math.abs(R.track.gap(a.s, r.s)) - Math.abs(R.track.gap(b.s, r.s)))[0]; if (o) { this.hammer(o.p.clone(), o.f.u.clone()); R.fx.bolt(o.p.clone().addScaledVector(o.f.u, 70), o.p, 0xffe88a, 1.1, .4); R.fx.boom(o.p.clone(), [0xffe88a, 0xff8fc0], 9, o.f.u.clone()); o.hit(r, { t: 1.2 }); R.sound('thunder', o.s); } else R.fx.bolt(r.p, R.track.pos(r.s + 40 + Math.random() * 40, (Math.random() - .5) * 40, (Math.random() - .5) * 24, V()), 0xff8fc0, .4, .25); });
+    const R = this.race; r.bolt = 3.6; r.inv = 0; R.flash('#ffd0ea', .6); R.fx.bolt(r.p.clone().addScaledVector(r.f.u, 80), r.p, 0xff8fc0, 1.4, .5); let t = 0;
+    R.fx.run(null, r.bolt, (k, dt) => { t -= dt; if (Math.random() < dt * 40) R.fx.burst(r.p, { n: 3, color: [0xff8fc0, 0xffe88a, 0xffffff], speed: 16, size: 1.6, life: .4, k: K.star }); if (t > 0) return; t = .28; const o = R.racers.filter(q => q !== r && !q.done && !(q.inv > 0) && Math.abs(R.track.gap(q.s, r.s)) < 50).sort((a, b) => Math.abs(R.track.gap(a.s, r.s)) - Math.abs(R.track.gap(b.s, r.s)))[0]; if (o) { this.hammer(o.p.clone(), o.f.u.clone()); R.fx.bolt(o.p.clone().addScaledVector(o.f.u, 70), o.p, 0xffe88a, 1.1, .4); R.fx.boom(o.p.clone(), [0xffe88a, 0xff8fc0], 9, o.f.u.clone()); o.hit(r, { t: 1.2 }); R.sound('thunder', o.s); } else R.fx.bolt(r.p, R.track.pos(r.s + 40 + Math.random() * 40, (Math.random() - .5) * 40, (Math.random() - .5) * 24, V()), 0xff8fc0, .4, .25); });
   }
   hammer(p, u) { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(9, 5, 5), matAdd(0xffe88a, .85)), new THREE.Mesh(new THREE.BoxGeometry(1, 12, 1).translate(0, 7, 0), matAdd(0xffffff, .85))); g.quaternion.setFromUnitVectors(UP, u); this.race.fx.run(g, .4, k => { g.position.copy(p).addScaledVector(u, 26 * (1 - Math.min(1, k * 2.4)) + 3); g.children.forEach(c => c.material.opacity = 1 - k); }); }
   u13(r) { // キスプワシェー：夕闇の墓場
-    const R = this.race, a = r.s + 15, b = a + 230, P = []; R.flash('#5a2a8a', .55); const e = this.zone(r, a, b, 7.5, .7, '#a86aff', .3, (dt, e) => { for (const [m, s, x, y, q] of P) { this.place(m, s, x, y + Math.sin(e.t * 2 + q) * 1.2); m.rotateY(Math.sin(e.t * 3 + q) * .4); m.scale.setScalar(Math.min(1, e.t * 3)); } if (Math.random() < dt * 60) R.fx.burst(R.track.pos(a + Math.random() * 230, (Math.random() - .5) * 28, (Math.random() - .5) * 16, V()), { n: 1, color: [0xa86aff, 0xf07f22], speed: 4, size: 3, life: .9 }); }, () => { for (const [, s, x, y] of P) { R.fx.boom(R.track.pos(s, x, y, V()), [0xf07f22, 0xa86aff], 11); this.blast(r, s, x, y, 15, { t: 1.1 }); } R.sound('bigboom', a + 100); });
-    for (let i = 0; i < 9; i++) { const s = a + 18 + i * 25, f = R.track.at(s), m = makePumpkin(2.6), x = Math.sin(i * 2.4) * f.w * .7, y = Math.cos(i * 1.9) * f.h * .6; e.obj.add(m); P.push([m, s, x, y, i]); } r.boost(1, 1.32);
+    const R = this.race, a = r.s + 15, b = a + 270, P = []; R.flash('#5a2a8a', .55); const e = this.zone(r, a, b, 7.5, .7, '#a86aff', .3, (dt, e) => { for (const [m, s, x, y, q] of P) { this.place(m, s, x, y + Math.sin(e.t * 2 + q) * 1.2); m.rotateY(Math.sin(e.t * 3 + q) * .4); m.scale.setScalar(Math.min(1, e.t * 3)); } if (Math.random() < dt * 60) R.fx.burst(R.track.pos(lerp(a, b, Math.random()), (Math.random() - .5) * 28, (Math.random() - .5) * 16, V()), { n: 1, color: [0xa86aff, 0xf07f22], speed: 4, size: 3, life: .9 }); }, () => { for (const [, s, x, y] of P) { R.fx.boom(R.track.pos(s, x, y, V()), [0xf07f22, 0xa86aff], 11); this.blast(r, s, x, y, 15, { t: 1.1 }); } R.sound('bigboom', a + 100); });
+    for (let i = 0; i < 9; i++) { const s = a + 15 + i * 30, f = R.track.at(s), m = makePumpkin(2.6), x = Math.sin(i * 2.4) * f.w * .7, y = Math.cos(i * 1.9) * f.h * .6; e.obj.add(m); P.push([m, s, x, y, i]); }
+    r.ghost = Math.max(r.ghost, 2); r.boost(2, 1.34);
   }
   u14(r) { // シェリア：貫く光
     const R = this.race, tr = R.track, n = 46, sg = 10, LEN = 340, geo = new THREE.BufferGeometry(), pos = new Float32Array(n * (sg + 1) * 3), ix = []; for (let i = 0; i < n - 1; i++) for (let k = 0; k < sg; k++) { const a = i * (sg + 1) + k, b = a + sg + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); } geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(ix);
-    const m = new THREE.Mesh(geo, matAdd(0xa8f4ec, .42)), c = new THREE.Mesh(geo.clone(), matAdd(0xffffff, .85)); m.add(c); m.frustumCulled = c.frustumCulled = false; r.shield = Math.max(r.shield, 5); let bx = r.x, by = r.y; const f = {}; R.flash('#dff8ff', .5);
-    R.fx.run(m, 2.7, (k, dt) => { bx = damp(bx, r.x, 4, dt); by = damp(by, r.y, 4, dt); const len = LEN * Math.min(1, k * 5), w = 5.4 * Math.min(1, k * 8, (1 - k) * 6) * (1 + .08 * Math.sin(k * 160)); for (const [q, W] of [[m, w], [c, w * .45]]) { const P = q.geometry.attributes.position; for (let i = 0; i < n; i++) { const s = r.s + 4 + len * i / (n - 1), e = Math.min(1, i / 2) * Math.min(1, (n - 1 - i) / 2); tr.at(s, f); for (let j = 0; j <= sg; j++) { const a = j / sg * 6.283, x = bx + Math.cos(a) * W * e, y = by + Math.sin(a) * W * e; P.setXYZ(i * (sg + 1) + j, f.p.x + f.r.x * x + f.u.x * y, f.p.y + f.r.y * x + f.u.y * y, f.p.z + f.r.z * x + f.u.z * y); } } P.needsUpdate = true; } for (const o of R.racers) { if (o === r || o.done) continue; const g = tr.gap(o.s, r.s); if (g > 2 && g < len && Math.hypot(o.x - bx, o.y - by) < w + 2.4) { if (o.hit(r, { t: 1.2 })) R.fx.boom(o.p.clone(), [0xa8f4ec, 0x94a6e4], 9); } } if (Math.random() < dt * 60) R.fx.burst(tr.pos(r.s + Math.random() * len, bx, by, V()), { n: 2, color: [0xffffff, 0xa8f4ec], speed: 18, size: 1.6, life: .5, k: K.star, spread: 4 }); }, () => { const s = r.s + LEN, p = tr.pos(s, bx, by, V()); R.fx.boom(p, [0xffffff, 0xa8f4ec], 24); this.blast(r, s, bx, by, 26, { t: 1.2 }); });
+    const m = new THREE.Mesh(geo, matAdd(0xa8f4ec, .42)), c = new THREE.Mesh(geo.clone(), matAdd(0xffffff, .85)); m.add(c); m.frustumCulled = c.frustumCulled = false; r.shield = Math.max(r.shield, 5); r.boost(1.8, 1.34); let bx = r.x, by = r.y; const f = {}; R.flash('#dff8ff', .5);
+    R.fx.run(m, 2.7, (k, dt) => { bx = damp(bx, r.x, 4, dt); by = damp(by, r.y, 4, dt); const len = LEN * Math.min(1, k * 5), w = 6 * Math.min(1, k * 8, (1 - k) * 6) * (1 + .08 * Math.sin(k * 160)); for (const [q, W] of [[m, w], [c, w * .45]]) { const P = q.geometry.attributes.position; for (let i = 0; i < n; i++) { const s = r.s + 4 + len * i / (n - 1), e = Math.min(1, i / 2) * Math.min(1, (n - 1 - i) / 2); tr.at(s, f); for (let j = 0; j <= sg; j++) { const a = j / sg * 6.283, x = bx + Math.cos(a) * W * e, y = by + Math.sin(a) * W * e; P.setXYZ(i * (sg + 1) + j, f.p.x + f.r.x * x + f.u.x * y, f.p.y + f.r.y * x + f.u.y * y, f.p.z + f.r.z * x + f.u.z * y); } } P.needsUpdate = true; } for (const o of R.racers) { if (o === r || o.done) continue; const g = tr.gap(o.s, r.s); if (g > 2 && g < len && Math.hypot(o.x - bx, o.y - by) < w + 2.4) { if (o.hit(r, { t: 1.2 })) R.fx.boom(o.p.clone(), [0xa8f4ec, 0x94a6e4], 9); } } if (Math.random() < dt * 60) R.fx.burst(tr.pos(r.s + Math.random() * len, bx, by, V()), { n: 2, color: [0xffffff, 0xa8f4ec], speed: 18, size: 1.6, life: .5, k: K.star, spread: 4 }); }, () => { const s = r.s + LEN, p = tr.pos(s, bx, by, V()); R.fx.boom(p, [0xffffff, 0xa8f4ec], 24); this.blast(r, s, bx, by, 26, { t: 1.2 }); });
   }
 }
