@@ -15,7 +15,7 @@ export const CHARS = [
     style: '苦手なことがない、まんなかの性能', pool: ['shield', 'star', 'homing', 'boost', 'magnet', 'bomb', 'fake'],
     uni: { name: '光球おとし', call: 'ｷﾞｬｯ', desc: '光球を落として羽を散らす。自分は羽を5枚もらい、周りの羽も引き寄せる' } },
   { id: 7, name: 'レンシェー', title: '古の巨木の守り人', rank: 'S', el: ['kusa'], col: '#8cbf4a', col2: '#ffd36a', st: [8, 3, 4, 9, 6],
-    style: '重くて押し負けない。レースでは攻撃からの立ち直りも早い', pool: ['shot', 'trap', 'shield', 'triple', 'boost', 'hook', 'gale'],
+    style: '重さが自慢。レースでは被弾からの復帰も早い', pool: ['shot', 'trap', 'shield', 'triple', 'boost', 'hook', 'gale'],
     uni: { name: '巨木の大進撃', call: 'ひどいレシェ…！', desc: '木槌の衝撃波で前方に巨木を生やし、まもりの泡をまとって加速する' } },
   { id: 9, name: 'フィレイシェー', title: '火炎のパティシエ', rank: 'SS', el: ['hono'], col: '#e8476a', col2: '#ffb347', st: [8, 7, 6, 4, 5],
     style: '速さと加速をあわせ持つ、攻めの性能', pool: ['shot', 'homing', 'triple', 'boost', 'fog', 'bomb', 'gale'],
