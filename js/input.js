@@ -1,5 +1,5 @@
 // 操作：キーボード・ゲームパッド・タッチ・マウス
-import { RW, RH } from './songs.js?v=1.9.2';
+import { RW, RH } from './songs.js?v=1.10.0';
 export class Input {
   constructor(app) {
     this.app = app; this.k = new Set(); this.pr = new Set(); this.tx = this.ty = 0; this.tb = {}; this.gpPrev = [];

@@ -25,8 +25,10 @@ function pair(first = CHAR[7], second = CHAR[1]) {
   return [race, ...race.racers];
 }
 
-test('レンシェーの重さは10、ターボは5。全員の合計は30', () => {
+test('通常レンシェーは重さ10、イベント衣装は特長が12。全員の合計は30', () => {
   assert.deepEqual(CHAR[7].st, [8, 3, 4, 10, 5]);
+  assert.equal(CHAR[16].st[3], 12);
+  assert.equal(CHAR[10].st[1], 12);
   for (const ch of CHARS) assert.equal(ch.st.reduce((a, b) => a + b), 30);
 });
 
@@ -46,6 +48,22 @@ test('同じ接触では何フレーム経っても1回だけ押し、離れる�
   light.place(300, 2, 0);
   race.collide();
   near(light.v, 97 * .97);
+});
+
+test('新春レンシェーの重さ12と聖夜ルミフィアの加速12が走行にも反映される', () => {
+  const [race, ren, light] = pair(CHAR[16], CHAR[1]);
+  const [same, a, b] = pair(CHAR[1], CHAR[1]);
+  race.collide();
+  same.collide();
+  near(ren.kx, a.kx * .25);
+  near(light.kx, b.kx * 2.875);
+  const [, santa, regular] = pair(CHAR[10], CHAR[6]);
+  for (const r of [santa, regular]) {
+    r.v = 0;
+    for (let i = 0; i < 30; i++) r.update(1 / 60, input);
+  }
+  assert.ok(santa.v > regular.v);
+  near(santa.acc, .62 + .105 * 12);
 });
 
 test('オンラインで各端末が自分の走者にだけ適用しても、オフラインと同じ力になる', () => {
@@ -70,7 +88,7 @@ test('重いほど被弾直後の速さが残る。スピン時間と泡の防�
   for (const ch of CHARS) {
     const [, r, src] = pair(ch);
     const w = (ch.st[3] - 2) / 8;
-    const resist = .35 * w * (.5 + .5 * w);
+    const resist = ch.st[3] === 12 ? .4375 : .35 * w * (.5 + .5 * w);
     r.shield = 1;
     assert.equal(r.hit(src), false);
     near(r.v, 100);
@@ -90,7 +108,7 @@ test('岩の直撃、スピンする障害物、減速するチョコの滝に�
   for (const ch of CHARS) {
     const [race, r] = pair(ch);
     const w = (ch.st[3] - 2) / 8;
-    const resist = .4 * w * (.5 + .5 * w);
+    const resist = ch.st[3] === 12 ? .5 : .4 * w * (.5 + .5 * w);
     race.solids.push({ x: 1, y: 0, s: 300, r: 3 });
     race.checkHazards(r, 0, 1 / 60);
     near(r.v, 42 + 58 * resist);

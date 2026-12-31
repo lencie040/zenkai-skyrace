@@ -1,15 +1,15 @@
 // バトルのアイテム。レースと同じ顔ぶれを、広い空のどこへでも飛ばせるようにしたもの
-import * as THREE from '../lib/three.module.min.js?v=1.9.2';
-import { Items, makeTrain, makeTree, makePumpkin } from './items.js?v=1.9.2';
-import { clamp } from './track.js?v=1.9.2';
-import { K, matAdd } from './fx.js?v=1.9.2';
-import { toon } from './model.js?v=1.9.2';
+import * as THREE from '../lib/three.module.min.js?v=1.10.0';
+import { Items, makeTrain, makeTree, makePumpkin } from './items.js?v=1.10.0';
+import { clamp } from './track.js?v=1.10.0';
+import { K, matAdd } from './fx.js?v=1.10.0';
+import { toon } from './model.js?v=1.10.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), v1 = V(), v2 = V(), v3 = V();
 // 出やすさ。キャラクターの得意なアイテム（pool）は2倍出やすい
 export const BW = { shot: 4, homing: 3.4, bomb: 3.4, trap: 2.2, fake: 1.6, boost: 1.8, shield: 2, hook: 1.8, steal: 1.2, star: .8, fog: .7, bell: .45 };
 export const AIM = { shot: [190, .3], homing: [230, .75], bomb: [135, .4], hook: [150, .45] }; // ねらえる距離と、正面からの角度
 // バトルでの固有アイテムの効き方
-export const BUNI = { 1: '近くの2人の時間を巻き戻し、自分のふうせんを1つ取り戻す', 3: '幻影になって相手と場所を入れ替え、入れ替わった先で闇が弾ける', 5: '夢の列車に乗りこみ、ふれた相手をはね飛ばす', 6: 'ねらった相手の頭上に、巨大な光の球を落とす', 7: '木槌の衝撃波が走り、正面に巨木が次々と生える', 9: '1位めがけて、巨大なチョコの隕石を落とす', 10: '近くの相手の時を止める。止まった相手は、ふれるだけで割れる', 11: '巨大な餅になり、攻撃を跳ね返しながら体当たり', 12: '稲妻になって駆け抜け、近くの相手に雷の鉄槌を下す', 13: '正面に墓場をひらく。中の相手は遅くなり、最後にかぼちゃが弾ける', 14: '正面へまっすぐ伸びる光で、相手をつらぬく' };
+export const BUNI = { 1: '近くの2人の時間を巻き戻し、自分のふうせんを1つ取り戻す', 3: '幻影になって相手と場所を入れ替え、入れ替わった先で闇が弾ける', 5: '夢の列車に乗りこみ、ふれた相手をはね飛ばす', 6: 'ねらった相手の頭上に、巨大な光の球を落とす', 7: '木槌の衝撃波が走り、正面に巨木が次々と生える', 9: '1位めがけて、巨大なチョコの隕石を落とす', 10: '近くの相手の時を止める。止まった相手は、ふれるだけで割れる', 11: '巨大な餅になり、攻撃を跳ね返しながら体当たり', 12: '稲妻になって駆け抜け、近くの相手に雷の鉄槌を下す', 13: '正面に墓場をひらく。中の相手は遅くなり、最後にかぼちゃが弾ける', 14: '正面へまっすぐ伸びる光で、相手をつらぬく', 16: '正面と左右に炎の梅を咲かせ、爆風でふうせんを割る' };
 
 export class BItems extends Items {
   foes(r) { return this.race.racers.filter(o => o !== r && o.live); }
@@ -126,6 +126,14 @@ export class BItems extends Items {
   u13(r) { // 夕闇の墓場
     const R = this.race, c = R.keep(r.p.clone().addScaledVector(r.dir, 62), 20), g = new THREE.Group(), P = [], RAD = 44; R.flash('#5a2a8a', .55); g.position.copy(c); const s = new THREE.Mesh(new THREE.SphereGeometry(RAD, 32, 18), new THREE.MeshBasicMaterial({ color: 0x5a2a9a, transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide, fog: false })); g.add(s); for (let i = 0; i < 9; i++) { const m = makePumpkin(2.8), a = i * 2.4, q = RAD * (.3 + .6 * (i % 3) / 2); m.position.set(Math.cos(a) * q, Math.sin(i * 1.9) * 16, Math.sin(a) * q); m.rotation.y = a; g.add(m); P.push(m); }
     this.add({ type: 'fx', r: 0, life: 6, obj: g, upd: (dt, e) => { const k = Math.min(1, e.t * 3); g.scale.setScalar(k); P.forEach((m, i) => { m.rotation.y += dt; m.position.y += Math.sin(e.t * 2 + i) * dt * 2; }); for (const q of this.foes(r)) if (!q.safe && q.p.distanceTo(c) < RAD) { q.slow = .2; q.slowK = .62; } if (Math.random() < dt * 60) R.fx.burst(v1.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(RAD * 1.3).add(c), { n: 1, color: [0xa86aff, 0xf07f22], speed: 4, size: 3, life: .9 }); }, end: () => { for (const m of P) { const p = m.position.clone().add(c); R.fx.boom(p, [0xf07f22, 0xa86aff], 12); this.blast(r, p, 17, { t: 1.1 }); } R.sound('bigboom', c); } }); r.boost(1, 1.32);
+  }
+  u16(r) { // 紅梅の初日の出。発動時に向いていた方向に扇状に広がる。
+    const R = this.race, axis = r.dir.clone();
+    for (const side of [0, -1, 1]) {
+      const p = r.p.clone().addScaledVector(axis, side ? 42 : 60).addScaledVector(r.f.r, side * 34);
+      R.keep(p, 20);
+      this.bloom(p, axis, side ? .72 : .42, 23, () => this.blast(r, p, 23));
+    }
   }
   u14(r) { // 貫く光
     const R = this.race, m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 18, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5), matAdd(0xa8f4ec, .42)), c = new THREE.Mesh(m.geometry, matAdd(0xffffff, .85)), d = r.dir.clone(); c.scale.set(.45, .45, 1); m.add(c); m.frustumCulled = c.frustumCulled = false; r.shield = Math.max(r.shield, 5); R.flash('#dff8ff', .5); const o = this.aim(r, [220, .5]); if (o) d.copy(this.lead(r, o, 300)); this.way(r, d);

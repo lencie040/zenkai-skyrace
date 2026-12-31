@@ -1,5 +1,5 @@
 // リズムモードの曲と、曲から自動で作る譜面（輪としかけの並び）
-import { DATA } from './songdata.js?v=1.9.2';
+import { DATA } from './songdata.js?v=1.10.0';
 const V36 = s => [...s].map(c => parseInt(c, 36) / 35), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 export const RW = 22, RH = 13, VX = 46, VY = 36; // 道の半分の幅と高さ、横と縦へ動く速さ

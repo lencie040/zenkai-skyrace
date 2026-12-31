@@ -1,6 +1,6 @@
 // 走者：飛行の物理、ドリフト、ターボ、CPUの操縦
-import * as THREE from '../lib/three.module.min.js?v=1.9.2';
-import { clamp, lerp, damp, mod, smooth, CR } from './track.js?v=1.9.2';
+import * as THREE from '../lib/three.module.min.js?v=1.10.0';
+import { clamp, lerp, damp, mod, smooth, CR } from './track.js?v=1.10.0';
 const V = () => new THREE.Vector3();
 export const BASE = 70, CLASSES = [{ name: 'そよかぜ', k: .84 }, { name: 'はやて', k: 1 }, { name: 'しっぷう', k: 1.13 }];
 // CPUの強さ。飛ぶ速さは全員プレイヤーと同じで、ちがうのは腕前だけ
@@ -20,10 +20,10 @@ export class Racer {
   constructor(race, ch, slot, human) {
     this.race = race; this.ch = ch; this.human = human; this.slot = slot; const [a, b, c, d, e] = ch.st;
     this.top = BASE * race.cls.k * (.962 + .0072 * a); this.acc = .62 + .105 * b; this.hnd = (1.2 + .062 * c) * Math.sqrt(race.cls.k); this.wt = .65 + .075 * d; this.tb = .74 + .052 * e;
-    // レースの重さ補正。最軽量の2を基準に、10で最大になる。
-    this.weightK = clamp((d - 2) / 8, 0, 1);
-    // 押し合いは重さの差に比例。速度維持と衝撃への耐性は、重いほど1段あたりの伸びを大きくする。
-    this.inertia = this.weightK * (.5 + .5 * this.weightK);
+    // レースの重さ補正。最軽量の2を基準に、イベント衣装の12まで反映する。
+    this.weightK = clamp((d - 2) / 8, 0, 1.25);
+    // 押し合いは重さの差に比例。速度維持と耐性は10まで従来の曲線、10を超えた分は直線で伸ばす。
+    this.inertia = Math.min(this.weightK, this.weightK * (.5 + .5 * this.weightK));
     this.coast = 0;
     this.contacts = new Set();
     this.p = V(); this.f = {}; this.dir = V(); this.s = 0; this.prog = 0; this.x = this.y = 0; this.v = 0; this.psi = this.th = 0; this.kx = this.ky = 0; this.steer = this.pit = 0;

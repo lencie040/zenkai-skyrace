@@ -1,7 +1,7 @@
 // 全界オデッセイの3Dモデルを読み、飛行のポーズをつける
-import * as THREE from '../lib/three.module.min.js?v=1.9.2';
-import { MeshoptDecoder } from '../lib/meshopt_decoder.module.js?v=1.9.2';
-import { Q, HI } from './quality.js?v=1.9.2';
+import * as THREE from '../lib/three.module.min.js?v=1.10.0';
+import { MeshoptDecoder } from '../lib/meshopt_decoder.module.js?v=1.10.0';
+import { Q, HI } from './quality.js?v=1.10.0';
 
 export const TOON = { uTime: { value: 0 }, uRimCol: { value: new THREE.Color(0xfff3d8) }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
 const ramps = {};
@@ -94,13 +94,15 @@ async function read(id, k) {
     col[i * 4 + 3] = 65535; mat[i] = B.p[i * 8 + 6]; out[i] = B.p[i * 8 + 7] / 100;
     for (let k = 0; k < 4; k++) { si[i * 4 + k] = B.k[i * 8 + k]; sw[i * 4 + k] = B.k[i * 8 + 4 + k]; }
   }
-  if (id === 7) fitRenHair(h.bones, pos, si, sw);
+  if (id === 7 || id === 16) fitRenHair(h.bones, pos, si, sw);
   const at = { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(nor, 4, true), color: new THREE.BufferAttribute(col, 4, true), aMat: new THREE.BufferAttribute(mat, 1), aOut: new THREE.BufferAttribute(out, 1), skinIndex: new THREE.BufferAttribute(si, 4), skinWeight: new THREE.BufferAttribute(sw, 4, true) };
   const geo = ['i0', 'i1'].map(k => { const g = new THREE.BufferGeometry(); for (const a in at) g.setAttribute(a, at[a]); g.setIndex(new THREE.BufferAttribute(new Uint32Array(B[k].buffer), 1)); return g; });
   const def = { h, geo, face: null, tex: {} };
+  // 新春の衣装でも通常レンシェーと同じ5つの表情を使う。
+  const faceId = id === 16 ? 7 : id;
   if (h.face) {
     def.face = await getFace();
-    await Promise.all(['normal', 'half', 'happy', 'hurt', 'fierce'].map(async f => { const t = await texL.loadAsync(`${base}${id}_${f}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Q.res > 2 ? 16 : 4; def.tex[f] = t; }));
+    await Promise.all(['normal', 'half', 'happy', 'hurt', 'fierce'].map(async f => { const t = await texL.loadAsync(`${base}${faceId}_${f}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Q.res > 2 ? 16 : 4; def.tex[f] = t; }));
   }
   return def;
 }
@@ -183,11 +185,26 @@ export class CharModel {
     if (this.kind === 'mochi') { B.aL = [0, 0, 1.2 + .65 * S(t * fl * 2.4)]; B.aR = [0, 0, -1.2 - .65 * S(t * fl * 2.4)]; delete B.spine; B.head = [-.1, -.1 * st, 0]; rx *= .8; }
     if (this.bones.wL) for (const [k, f] of [['L', 1], ['R', -1]]) { add(B, 'w' + k, 0, f * (.05 - amp * S(t * fl) * .5), f * (.35 + amp * S(t * fl))); add(B, 'v' + k, 0, f * -.1 * S(t * fl - .7), f * amp * .8 * S(t * fl - .8)); }
     if (this.lw) for (const [g, s] of this.lw) g.rotation.set(-.2, s * (.5 - .5 * amp * S(t * fl)), s * (.1 + amp * S(t * fl)));
+    // 振袖と杖を横髪の手前に出す。飛行中は腕を後ろへ引く。
+    if (this.def.h.id === 16) {
+      const front = ((o.w.idle || 0) + (o.w.hover || 0) + (o.w.sad || 0)) / (tot || 1);
+      add(B, 'aR', -.69 * front, 0, .03 * front);
+      add(B, 'fR', -.67 * front);
+      add(B, 'aL', -.48 * front);
+      add(B, 'fL', -.53 * front);
+    }
     if (this.bones.halo) B.halo = [0, t * .8, 0]; if (this.bones.orb) B.orb = [0, t * 1.6, 0];
     const k = 1 - Math.exp(-14 * dt);
     this.pose.rx += (rx - this.pose.rx) * k; this.inner.rotation.x = this.pose.rx; const cy = this.kind === 'mochi' ? .38 : .72;
     this.inner.position.set(0, y + cy - Math.cos(this.pose.rx) * cy, -Math.sin(this.pose.rx) * cy); this.inner.updateMatrix();
     for (let i = 0; i < this.list.length; i++) { if (this.sp.has(i)) continue; const c = this.cur[i], d = B[this.names[i]]; for (let j = 0; j < 3; j++) c[j] += ((d ? d[j] : 0) - c[j]) * k; if (this.names[i] === 'halo' || this.names[i] === 'orb') c[1] = d[1]; this.list[i].rotation.set(c[0], c[1], c[2]); }
+    if (this.def.h.id === 16) {
+      // 手首の位置に追従しつつ、腕を振り上げても炎の先が上を向くようにする。
+      const { aR, fR, hR, prop } = this.bones;
+      qA.copy(aR.quaternion).multiply(fR.quaternion).multiply(hR.quaternion).invert();
+      prop.rotation.set(-.09 + .39 * sp, -.06, .23);
+      prop.quaternion.premultiply(qA);
+    }
     this.springs(Math.min(dt, .034), sp, st);
     this.blink -= dt; if (this.blink < 0) this.blink = 2 + Math.random() * 3; this.setFace(o.face || (this.blink < .11 ? 'half' : 'normal'));
   }

@@ -1,13 +1,13 @@
 // オンライン対戦の通信（PeerJS）。部屋主につなぐ星形で、部屋主が全員へ中継する
 // ・自分の走者は自分の端末で計算し、位置と状態を毎秒20回送る。CPUは部屋主が計算する
 // ・アイテムは「使った」という知らせを全員が再生し、当たったかどうかは当てられた側が決める
-import { CHARS, CHAR, ITEMS } from './chars.js?v=1.9.2';
-import { CPUS, CLASSES } from './racer.js?v=1.9.2';
-import { STAGES } from './stages.js?v=1.9.2';
-import { ARENAS } from './arenas.js?v=1.9.2';
-import { BW } from './bitems.js?v=1.9.2';
-import { TIMES } from './battle.js?v=1.9.2';
-const EV = ['use', 'refl', 'on', 'fin', 'kill', 'pop'], VER = 12, PRE = `zenkai-skyrace-v${VER}-`, HZ = 20, LOST = 12, MAX = 8, REC = 64, LATE = 60;
+import { CHARS, CHAR, ITEMS } from './chars.js?v=1.10.0';
+import { CPUS, CLASSES } from './racer.js?v=1.10.0';
+import { STAGES } from './stages.js?v=1.10.0';
+import { ARENAS } from './arenas.js?v=1.10.0';
+import { BW } from './bitems.js?v=1.10.0';
+import { TIMES } from './battle.js?v=1.10.0';
+const EV = ['use', 'refl', 'on', 'fin', 'kill', 'pop'], VER = 13, PRE = `zenkai-skyrace-v${VER}-`, HZ = 20, LOST = 12, MAX = 8, REC = 64, LATE = 60;
 const TM = ['bT', 'spin', 'inv', 'star', 'shield', 'freeze', 'rew', 'ghost', 'train', 'mochi', 'bolt', 'shrink', 'trick', 'cast', 'cape'], IT = ['', ...Object.keys(ITEMS), 'uni'];
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), fin = v => typeof v === 'number' && Number.isFinite(v), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const isCh = v => Number.isInteger(v) && !!CHAR[v], isLv = v => int(v, 0, CPUS.length - 1), isCfg = o => int(o.stage, 0, STAGES.length - 1) && int(o.lv, 0, CLASSES.length - 1) && int(o.mode, 0, 1) && int(o.mir, 0, 1) && int(o.arena, 0, ARENAS.length - 1) && int(o.btT, 0, TIMES.length - 1), cfgOf = o => ({ stage: o.stage, lv: o.lv, mode: o.mode, mir: o.mir, arena: o.arena, btT: o.btT }); // mode：0=レース 1=バトル、mir：1=ミラー、btT：バトルの時間

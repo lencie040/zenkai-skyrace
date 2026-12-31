@@ -2,8 +2,8 @@
 // save.clr[杯] = [速さごとに、クリアしたいちばん強いCPUの番号+1]（0=まだ）。グランプリで優勝するとクリア。
 // save.win['杯-速さ(ミラーはm)'] = 優勝した、いちばん強いCPUの番号+1（画面に出す記録。強さの分からない古い優勝には付かない）
 // 強いCPU・速いクラスでクリアすれば、それより弱い・遅い組み合わせもクリアしたことになる
-import { CUPS } from './stages.js?v=1.9.2';
-import { CLASSES, CPUS } from './racer.js?v=1.9.2';
+import { CUPS } from './stages.js?v=1.10.0';
+import { CLASSES, CPUS } from './racer.js?v=1.10.0';
 export const PASS = 1;
 const need = cup => CUPS[cup]?.need || [];
 export const lockOf = i => CUPS.findIndex(c => c.need && c.st.includes(i)); // コースが入っている、解放のいる杯（なければ -1）

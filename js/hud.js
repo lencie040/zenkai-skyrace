@@ -1,9 +1,9 @@
-import { CHAR, ITEMS, ICON } from './chars.js?v=1.9.2';
-import { DR, DRCOL, BASE } from './racer.js?v=1.9.2';
-import { keyOf, nameR } from './stages.js?v=1.9.2';
+import { CHAR, ITEMS, ICON } from './chars.js?v=1.10.0';
+import { DR, DRCOL, BASE } from './racer.js?v=1.10.0';
+import { keyOf, nameR } from './stages.js?v=1.10.0';
 const $ = id => document.getElementById(id);
 export const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
-export const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), who = r => r.name || r.ch.name;
+export const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), who = r => r.name || r.ch.raceName || r.ch.name;
 const again = (e, c) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); };
 export class Hud {
   constructor(app) { this.app = app; this.fl = 0; this.tn = 0; this.p = {}; this.ang = 0; const b = this.tb = document.createElement('div'); b.id = 'ta'; $('hud').append(b); const q = this.rb = document.createElement('div'); q.id = 'rh'; $('hud').append(q); }

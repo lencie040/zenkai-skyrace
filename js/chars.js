@@ -1,4 +1,4 @@
-// 使用キャラクター：図鑑で「飛」属性を持つ11人（登場日が未定の1人は入れていません）
+// 使用キャラクター（イベント衣装を含む）
 // st = [最高速, 加速, 曲がり, 重さ, ターボ]　合計はみんな30
 export const STAT_NAMES = ['スピード', '加速', '曲がりやすさ', '重さ', 'ターボ'];
 export const CHARS = [
@@ -15,13 +15,13 @@ export const CHARS = [
     style: '苦手なことがない、まんなかの性能', pool: ['shield', 'star', 'homing', 'boost', 'magnet', 'bomb', 'fake'],
     uni: { name: '光球おとし', call: 'ｷﾞｬｯ', desc: '光球を落として羽を散らす。自分は羽を5枚もらい、周りの羽も引き寄せる' } },
   { id: 7, name: 'レンシェー', title: '古の巨木の守り人', rank: 'S', el: ['kusa'], col: '#8cbf4a', col2: '#ffd36a', st: [8, 3, 4, 10, 5],
-    style: '重さは一番。混戦でも押し負けにくい', pool: ['shot', 'trap', 'shield', 'triple', 'boost', 'hook', 'gale'],
+    style: '混戦が得意。押されても速さが残る', pool: ['shot', 'trap', 'shield', 'triple', 'boost', 'hook', 'gale'],
     uni: { name: '巨木の大進撃', call: 'ひどいレシェ…！', desc: '木槌の衝撃波で前方に巨木を生やし、まもりの泡をまとって加速する' } },
   { id: 9, name: 'フィレイシェー', title: '火炎のパティシエ', rank: 'SS', el: ['hono'], col: '#e8476a', col2: '#ffb347', st: [8, 7, 6, 4, 5],
     style: '速さと加速をあわせ持つ、攻めの性能', pool: ['shot', 'homing', 'triple', 'boost', 'fog', 'bomb', 'gale'],
     uni: { name: 'チョコの大隕石', call: 'わたしが世界を守るの！', desc: '1位めがけて巨大なチョコの隕石を落とす' } },
-  { id: 10, name: 'ルミフィア', title: '聖夜の天使', rank: 'Z', el: ['hikari', 'seiya'], col: '#d8344e', col2: '#ffe28a', st: [8, 5, 6, 6, 5],
-    style: '速くて安定。長いコースほど強い', pool: ['star', 'homing', 'magnet', 'boost', 'bell', 'cape', 'gale'],
+  { id: 10, name: 'ルミフィア', title: '聖夜の天使', raceName: '聖夜ルミフィア', rank: 'Z', el: ['hikari', 'seiya'], col: '#d8344e', col2: '#ffe28a', st: [6, 12, 5, 4, 3],
+    style: '加速は一番。ミスしてもすぐに追いつく', pool: ['star', 'homing', 'magnet', 'boost', 'bell', 'cape', 'gale'],
     uni: { name: '聖夜の静止', call: '特別サービスだよ〜！', desc: '雪とともに相手の時を止め、自分は加速する' } },
   { id: 11, name: 'もちのー', title: '固めの饅頭', rank: 'D', el: ['den'], col: '#f2c93a', col2: '#fff1a8', st: [4, 9, 7, 3, 7],
     style: '最高速はひかえめ。立て直しがとても早い', pool: ['shield', 'trap', 'shot', 'boost', 'magnet', 'fake', 'hook'],
@@ -35,6 +35,9 @@ export const CHARS = [
   { id: 14, name: 'シェリア', title: '儚き天界の姫', rank: 'SSS', el: ['hikari'], col: '#94a6e4', col2: '#a8f4ec', st: [9, 5, 5, 7, 4],
     style: '速くて重い。ラインを大きく取ろう', pool: ['homing', 'shield', 'star', 'boost', 'shot', 'gale', 'hook'],
     uni: { name: '貫く光', call: '成敗', desc: '加速しながらコースに沿って光を放ち、前の相手をつらぬく' } },
+  { id: 16, name: 'レンシェー', title: '炎の新春', raceName: '新春レンシェー', rank: 'Z', el: ['hono'], col: '#c62436', col2: '#ffc04d', st: [8, 3, 4, 12, 3],
+    style: '重さは一番。相手を押しのけて進もう', pool: ['boost', 'triple', 'bomb', 'shot', 'shield', 'gale', 'star'],
+    uni: { name: '紅梅の初日の出', call: 'ひと花咲かせるレシェ！', desc: '加速しながら前方に炎の梅を3つ咲かせ、爆風で相手をスピンさせる' } },
 ];
 export const CHAR = Object.fromEntries(CHARS.map(c => [c.id, c]));
 

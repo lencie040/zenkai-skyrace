@@ -1,23 +1,23 @@
 // 画面の流れ：タイトル → キャラ選択 → コース選択 → レース → 結果
-import * as THREE from '../lib/three.module.min.js?v=1.9.2';
-import { CHAR, ITEMS } from './chars.js?v=1.9.2';
-import { stageOf, keyOf } from './stages.js?v=1.9.2';
-import { Race } from './race.js?v=1.9.2';
-import { Battle } from './battle.js?v=1.9.2';
-import { Rhythm } from './rhythm.js?v=1.9.2';
-import { ARENAS } from './arenas.js?v=1.9.2';
-import { BASE } from './racer.js?v=1.9.2';
-import { Hud, fmt, who } from './hud.js?v=1.9.2';
-import { Input } from './input.js?v=1.9.2';
-import { Audio } from './audio.js?v=1.9.2';
-import { Q, pixels, minPixels } from './quality.js?v=1.9.2';
-import { Post } from './post.js?v=1.9.2';
-import { menuUI } from './menu.js?v=1.9.2';
-import { roomUI } from './room.js?v=1.9.2';
-import { rhUI } from './rmenu.js?v=1.9.2';
-import { Nav } from './nav.js?v=1.9.2';
-import { migrate } from './unlock.js?v=1.9.2';
-import { getGhost } from './ghost.js?v=1.9.2';
+import * as THREE from '../lib/three.module.min.js?v=1.10.0';
+import { CHAR, ITEMS } from './chars.js?v=1.10.0';
+import { stageOf, keyOf } from './stages.js?v=1.10.0';
+import { Race } from './race.js?v=1.10.0';
+import { Battle } from './battle.js?v=1.10.0';
+import { Rhythm } from './rhythm.js?v=1.10.0';
+import { ARENAS } from './arenas.js?v=1.10.0';
+import { BASE } from './racer.js?v=1.10.0';
+import { Hud, fmt, who } from './hud.js?v=1.10.0';
+import { Input } from './input.js?v=1.10.0';
+import { Audio } from './audio.js?v=1.10.0';
+import { Q, pixels, minPixels } from './quality.js?v=1.10.0';
+import { Post } from './post.js?v=1.10.0';
+import { menuUI } from './menu.js?v=1.10.0';
+import { roomUI } from './room.js?v=1.10.0';
+import { rhUI } from './rmenu.js?v=1.10.0';
+import { Nav } from './nav.js?v=1.10.0';
+import { migrate } from './unlock.js?v=1.10.0';
+import { getGhost } from './ghost.js?v=1.10.0';
 const $ = s => document.querySelector(s), ui = $('#ui'), KEY = 'zenkai-skyrace';
 
 class App {

@@ -1,15 +1,15 @@
 // オンライン対戦の画面：入口、部屋、メニュー、結果
-import { CHARS, CHAR } from './chars.js?v=1.9.2';
-import { STAGES, stageOf, WORLDS, stageW } from './stages.js?v=1.9.2';
-import { lockOf, isOpen } from './unlock.js?v=1.9.2';
-import { ARENAS } from './arenas.js?v=1.9.2';
-import { TIMES } from './battle.js?v=1.9.2';
-import { photo, mr } from './menu.js?v=1.9.2';
-import { CLASSES, CPUS } from './racer.js?v=1.9.2';
-import { Net, why, cleanName } from './net.js?v=1.9.2';
-import { esc, fmt } from './hud.js?v=1.9.2';
+import { CHARS, CHAR } from './chars.js?v=1.10.0';
+import { STAGES, stageOf, WORLDS, stageW } from './stages.js?v=1.10.0';
+import { lockOf, isOpen } from './unlock.js?v=1.10.0';
+import { ARENAS } from './arenas.js?v=1.10.0';
+import { TIMES } from './battle.js?v=1.10.0';
+import { photo, mr } from './menu.js?v=1.10.0';
+import { CLASSES, CPUS } from './racer.js?v=1.10.0';
+import { Net, why, cleanName } from './net.js?v=1.10.0';
+import { esc, fmt, who } from './hud.js?v=1.10.0';
 const ui = document.getElementById('ui'), $t = () => document.getElementById('touch');
-const opts = (L, v) => L.map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${n}</option>`).join(''), full = c => c.name === 'ルミフィア' ? `${c.name}（${c.title}）` : c.name;
+const opts = (L, v) => L.map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${n}</option>`).join(''), full = c => c.name === 'ルミフィア' || c.name === 'レンシェー' ? `${c.name}（${c.title}）` : c.name;
 
 import {profile,beginRating,finishRating} from './sky-link.mjs?v=1.9.0';
 export const roomUI = {
@@ -113,12 +113,12 @@ export const roomUI = {
   // バトルの結果。得点は部屋主が最後にそろえたもの
   netBt() {
     const R = this.race, n = R.net, end = n?.result, me = R.human, L = end ? end.map(q => R.racers[q.i]) : R.order; this.screen = 'result'; this.hud.show(false); clearTimeout(this.resT); const k = L.indexOf(me) + 1;
-    this.html(`${this.mine(k, 0, null, `<div class="tm"><p><span>得点</span><b>${me.pt}点</b></p><p class="lp"><span>割った数</span><b>${me.pops}</b></p><p class="lp"><span>全部割られた</span><b>${me.falls}回</b></p></div>`)}<div class="res"><h2>${end && k === 1 ? '優勝！' : R.def.name}</h2><ol>${L.map((r, i) => `<li class="${r === me ? 'me' : ''}" style="--c:${r.ch.col};--i:${i}"><b>${i + 1}</b><img src="assets/icon/${r.ch.id}.webp" alt=""><span>${r.name ? esc(r.name) : r.ch.name}<small>${r.name ? r.left ? '途中で抜けました' : r.ch.name : 'CPU・' + CPUS[r.cpuLv].name}</small></span><span>割った数 ${r.pops}</span><em>${r.pt}点</em></li>`).join('')}</ol><div class="row"><button class="big a" data-a="r"${end ? '' : ' disabled'}><span>${end ? '部屋へもどる' : '集計しています'}</span></button><button class="big" data-a="t"><span>部屋を出る</span></button></div></div>`, 'scr rs'); this.on({ r: () => this.room(), t: () => this.leave() });
+    this.html(`${this.mine(k, 0, null, `<div class="tm"><p><span>得点</span><b>${me.pt}点</b></p><p class="lp"><span>割った数</span><b>${me.pops}</b></p><p class="lp"><span>全部割られた</span><b>${me.falls}回</b></p></div>`)}<div class="res"><h2>${end && k === 1 ? '優勝！' : R.def.name}</h2><ol>${L.map((r, i) => `<li class="${r === me ? 'me' : ''}" style="--c:${r.ch.col};--i:${i}"><b>${i + 1}</b><img src="assets/icon/${r.ch.id}.webp" alt=""><span>${esc(who(r))}<small>${r.name ? r.left ? '途中で抜けました' : r.ch.raceName || r.ch.name : 'CPU・' + CPUS[r.cpuLv].name}</small></span><span>割った数 ${r.pops}</span><em>${r.pt}点</em></li>`).join('')}</ol><div class="row"><button class="big a" data-a="r"${end ? '' : ' disabled'}><span>${end ? '部屋へもどる' : '集計しています'}</span></button><button class="big" data-a="t"><span>部屋を出る</span></button></div></div>`, 'scr rs'); this.on({ r: () => this.room(), t: () => this.leave() });
     if (!end) this.resT = setTimeout(() => { if (this.screen === 'result' && this.race === R && R.net) this.netBt(); }, 700);
   },
   netResults() {
     if (this.race.bt) return this.netBt(); const R = this.race, n = R.net, end = n?.result, me = R.human, first = this.screen !== 'result'; this.screen = 'result'; this.hud.show(false); clearTimeout(this.resT); const L = end ? end.map(q => ({ r: R.racers[q.i], t: q.t, d: q.d })) : R.standings().map(r => ({ r, t: r.done ? r.time : r.est, d: r.done })), i = L.findIndex(q => q.r === me); if (first) { this.newB = null; if (me.done) this.best(me.time); }
-    const t0 = L[0].d ? L[0].t : 0; this.html(`${this.mine(i + 1, me.done ? me.time : 0, me.laps)}<div class="res"><h2>${!me.done ? 'タイムアップ' : R.def.name + mr(R.def)}</h2><ol>${L.map((q, k) => `<li class="${q.r === me ? 'me' : ''}" style="--c:${q.r.ch.col};--i:${k}"><b>${k + 1}</b><img src="assets/icon/${q.r.ch.id}.webp" alt=""><span>${q.r.name ? esc(q.r.name) : q.r.ch.name}<small>${q.r.name ? q.r.left ? '途中で抜けました' : q.r.ch.name : 'CPU・' + CPUS[q.r.cpuLv].name}</small></span><span>${q.d ? k && t0 ? '+' + (q.t - t0).toFixed(2) : fmt(q.t) : end ? 'ゴールならず' : '飛行中'}</span></li>`).join('')}</ol><div class="row"><button class="big a" data-a="r"${end ? '' : ' disabled'}><span>${end ? '部屋へもどる' : 'みんなを待っています'}</span></button><button class="big" data-a="t"><span>部屋を出る</span></button></div></div>`, 'scr rs'); this.on({ r: () => this.room(), t: () => this.leave() });
+    const t0 = L[0].d ? L[0].t : 0; this.html(`${this.mine(i + 1, me.done ? me.time : 0, me.laps)}<div class="res"><h2>${!me.done ? 'タイムアップ' : R.def.name + mr(R.def)}</h2><ol>${L.map((q, k) => `<li class="${q.r === me ? 'me' : ''}" style="--c:${q.r.ch.col};--i:${k}"><b>${k + 1}</b><img src="assets/icon/${q.r.ch.id}.webp" alt=""><span>${esc(who(q.r))}<small>${q.r.name ? q.r.left ? '途中で抜けました' : q.r.ch.raceName || q.r.ch.name : 'CPU・' + CPUS[q.r.cpuLv].name}</small></span><span>${q.d ? k && t0 ? '+' + (q.t - t0).toFixed(2) : fmt(q.t) : end ? 'ゴールならず' : '飛行中'}</span></li>`).join('')}</ol><div class="row"><button class="big a" data-a="r"${end ? '' : ' disabled'}><span>${end ? '部屋へもどる' : 'みんなを待っています'}</span></button><button class="big" data-a="t"><span>部屋を出る</span></button></div></div>`, 'scr rs'); this.on({ r: () => this.room(), t: () => this.leave() });
     if(end && n.ratingStart){
       const line=document.createElement('p')
       line.className='sub'

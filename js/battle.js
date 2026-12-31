@@ -1,15 +1,15 @@
 // ふうせんバトル：広い空の闘技場を自由に飛び、アイテムを当て合う
-import * as THREE from '../lib/three.module.min.js?v=1.9.2';
-import { FXU, clamp, damp, smooth, lerp } from './track.js?v=1.9.2';
-import { scenery, merge } from './scenery.js?v=1.9.2';
-import { toon, TOON } from './model.js?v=1.9.2';
-import { Q, det, seg } from './quality.js?v=1.9.2';
-import { Fx, K } from './fx.js?v=1.9.2';
-import { Race, boxObj, ringG, ringObj, cloudObj, millObj, featherIM } from './race.js?v=1.9.2';
-import { Racer, DASH, DR, DRB, SCALE } from './racer.js?v=1.9.2';
-import { BItems, AIM } from './bitems.js?v=1.9.2';
-import { marshmallow } from './lands.js?v=1.9.2';
-import { rim, shell, at, MID } from './arenas.js?v=1.9.2';
+import * as THREE from '../lib/three.module.min.js?v=1.10.0';
+import { FXU, clamp, damp, smooth, lerp } from './track.js?v=1.10.0';
+import { scenery, merge } from './scenery.js?v=1.10.0';
+import { toon, TOON } from './model.js?v=1.10.0';
+import { Q, det, seg } from './quality.js?v=1.10.0';
+import { Fx, K } from './fx.js?v=1.10.0';
+import { Race, boxObj, ringG, ringObj, cloudObj, millObj, featherIM } from './race.js?v=1.10.0';
+import { Racer, DASH, DR, DRB, SCALE } from './racer.js?v=1.10.0';
+import { BItems, AIM } from './bitems.js?v=1.10.0';
+import { marshmallow } from './lands.js?v=1.10.0';
+import { rim, shell, at, MID } from './arenas.js?v=1.10.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), M4 = new THREE.Matrix4(), v1 = V(), v2 = V(), v3 = V(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), ONE = V(1, 1, 1);
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), SPD = .82; // 闘技場では、少しゆっくり・小回りに
 export const BALLOONS = 3, LOSE = 2, TIMES = [120, 180, 300];
@@ -86,7 +86,7 @@ export class Flyer extends Racer {
     // アイテム
     if (this.fe >= DASH && f && a.use < 0) { v1.copy(f.p).sub(this.p); const d = v1.length(); if (d < 30 && d > 5 && v1.dot(this.dir) / d > .95 && !f.safe && Math.random() < C.smart * dt * 4) inp.dashP = true; }
     if (!this.items.length || this.roul > 0) return; if (this.holdT < dt * 2) a.use = (.5 + Math.random() * 1.4) * C.use; if (a.use > 0 || this.spin > 0) return; const late = a.use < -9, n = d => I.near(this, d).filter(o => !(o.inv > 0)).length, L = this.lock, cone = k => { if (!L || L.safe && !late) return false; v1.copy(L.p).sub(this.p); const d = v1.length(); return d < k * (.6 + .4 * C.smart) && v1.dot(this.dir) / d > .93; };
-    const uni = () => { switch (this.ch.id) { case 1: return this.bal < 3 && n(150) > 0 || n(120) > 1; case 5: case 11: case 12: return n(60) > 0; case 10: return n(110) > 1; case 7: return !!I.near(this, 70).find(o => v1.copy(o.p).sub(this.p).normalize().dot(this.dir) > .8); case 13: case 14: return !!I.near(this, 120).find(o => v1.copy(o.p).sub(this.p).normalize().dot(this.dir) > (this.ch.id === 14 ? .95 : .8)); default: return n(220) > 0; } };
+    const uni = () => { switch (this.ch.id) { case 1: return this.bal < 3 && n(150) > 0 || n(120) > 1; case 5: case 11: case 12: return n(60) > 0; case 10: return n(110) > 1; case 16: return I.near(this, 85).some(o => v1.copy(o.p).sub(this.p).normalize().dot(this.dir) > .62); case 7: return !!I.near(this, 70).find(o => v1.copy(o.p).sub(this.p).normalize().dot(this.dir) > .8); case 13: case 14: return !!I.near(this, 120).find(o => v1.copy(o.p).sub(this.p).normalize().dot(this.dir) > (this.ch.id === 14 ? .95 : .8)); default: return n(220) > 0; } };
     const ok = it => { switch (it) { case 'shot': return cone(105); case 'bomb': return cone(100); case 'homing': return !!L && !(L.safe && !late); case 'hook': return cone(130); case 'trap': case 'fake': return I.near(this, 55).some(o => v1.copy(o.p).sub(this.p).dot(this.dir) < 0) || a.use < -4; case 'shield': return this.missT > 0 || a.use < -5; case 'star': return n(70) > 0; case 'bell': return n(92) > 1; case 'steal': return n(125) > 0; case 'boost': return n(45) > 0 && f && v1.copy(f.p).sub(this.p).normalize().dot(this.dir) > .92; case 'uni': return uni(); default: return true; } };
     if (ok(this.items[0]) || late) { inp.itemP = true; a.use = (.6 + Math.random()) * C.use; } else if (this.items.length > 1 && a.use < -1 && Math.random() < C.smart * dt * 3 && this.items[1] !== 'fog' && ok(this.items[1])) { inp.swapP = true; a.use = -.4; }
   }

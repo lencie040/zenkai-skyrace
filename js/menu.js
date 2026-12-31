@@ -1,18 +1,18 @@
 import {submit, settings as skySettings, record as skyRecord} from './sky-link.mjs?v=1.9.0';
 // 画面：タイトル、キャラ選択、コース選択、読み込み、一時停止、結果、あそびかた、設定
-import * as THREE from '../lib/three.module.min.js?v=1.9.2';
-import { CHARS, CHAR, STAT_NAMES, ITEMS, ICON } from './chars.js?v=1.9.2';
-import { STAGES, CUPS, WORLDS, cupW, stageW, stageOf, keyOf, nameR } from './stages.js?v=1.9.2';
-import { ARENAS, plan } from './arenas.js?v=1.9.2';
-import { TIMES } from './battle.js?v=1.9.2';
-import { BUNI, BW } from './bitems.js?v=1.9.2';
-import { Track } from './track.js?v=1.9.2';
-import { CLASSES, CPUS } from './racer.js?v=1.9.2';
-import { CharModel, loadChar, TOON } from './model.js?v=1.9.2';
-import { fmt, esc } from './hud.js?v=1.9.2';
-import { LEVELS } from './quality.js?v=1.9.2';
-import { getGhost, putGhost } from './ghost.js?v=1.9.2';
-import { PASS, lockOf, goalOf, cleared, isOpen, topCpu, finish, left, winCpu } from './unlock.js?v=1.9.2';
+import * as THREE from '../lib/three.module.min.js?v=1.10.0';
+import { CHARS, CHAR, STAT_NAMES, ITEMS, ICON } from './chars.js?v=1.10.0';
+import { STAGES, CUPS, WORLDS, cupW, stageW, stageOf, keyOf, nameR } from './stages.js?v=1.10.0';
+import { ARENAS, plan } from './arenas.js?v=1.10.0';
+import { TIMES } from './battle.js?v=1.10.0';
+import { BUNI, BW } from './bitems.js?v=1.10.0';
+import { Track } from './track.js?v=1.10.0';
+import { CLASSES, CPUS } from './racer.js?v=1.10.0';
+import { CharModel, loadChar, TOON } from './model.js?v=1.10.0';
+import { fmt, esc } from './hud.js?v=1.10.0';
+import { LEVELS } from './quality.js?v=1.10.0';
+import { getGhost, putGhost } from './ghost.js?v=1.10.0';
+import { PASS, lockOf, goalOf, cleared, isOpen, topCpu, finish, left, winCpu } from './unlock.js?v=1.10.0';
 const $ = s => document.querySelector(s), ui = $('#ui'), PTS = [15, 12, 10, 8, 6, 4, 2, 1], V = (x, y, z) => new THREE.Vector3(x, y, z);
 const S = b => `<svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${b}</svg>`;
 const IC = {
@@ -22,6 +22,57 @@ const IC = {
 };
 const seg = (a, L, v, dis = '') => `<div class="seg">${L.map((n, i) => `<button data-a="${a}" data-i="${i}" aria-pressed="${i === v}"${dis}>${n}</button>`).join('')}</div>`, press = (q, f) => ui.querySelectorAll(q).forEach(b => b.setAttribute('aria-pressed', f(b)));
 export const photo = s => `<img class="ph${s.mir ? ' mir' : ''}" src="assets/stage/${s.id}.webp" alt="">`, mr = s => s.mir ? '<i class="mr">ミラー</i>' : '', diff = s => `<span class="df" aria-label="むずかしさ ${s.diff}">${'★'.repeat(s.diff)}<i>${'★'.repeat(4 - s.diff)}</i></span>`;
+// かさね太鼓「封印ノーツ」の赤い粒、横線、崩れた四角い縁を、超過したマスだけに重ねる。
+function statBar(value) {
+  const extra = Math.max(0, Math.min(10, value - 10));
+  const noise = extra ? `<canvas aria-hidden="true" width="${extra * 58}" height="32" style="width:${extra * 10}%"></canvas>` : '';
+  return `<i style="--v:${Math.min(value, 10)}">${noise}</i><b${extra ? ' class="over"' : ''}>${value}</b>`;
+}
+
+function sealGauge(canvas) {
+  const ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function paint() {
+    if (!canvas.isConnected) return;
+    const t = performance.now();
+    // レースやアイテム抽選の乱数には影響させない。
+    let seed = 97 * (17 + Math.floor(t / 85)) + 131;
+    const rnd = () => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    ctx.fillStyle = '#0d0006';
+    ctx.fillRect(0, 0, w, h);
+    ctx.shadowColor = '#ff1034';
+    ctx.shadowBlur = 5;
+    for (let i = 0; i < w * h / 70; i++) {
+      const size = 1 + rnd() * 3;
+      ctx.fillStyle = i % 4 ? '#e51029' : '#ff8790';
+      ctx.fillRect(rnd() * w, rnd() * h, size, size);
+    }
+    seed = Math.floor(t / 200) * 997 + 7919;
+    ctx.shadowBlur = 0;
+    for (let i = 0; i < 3; i++) if (rnd() > .45) {
+      ctx.fillStyle = i % 2 ? '#ff3c5a88' : '#ff96a05a';
+      ctx.fillRect(0, rnd() * h, w, 1 + rnd() * 2);
+    }
+    for (let x = 0; x < w; x += 58) {
+      ctx.shadowBlur = 6;
+      ctx.strokeStyle = '#ee1741';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x + 1, 1, 56, h - 2);
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 1.5;
+      ctx.fillStyle = '#24000c';
+      for (let i = 0; i < 8; i++) {
+        const a = x + rnd() * 55, b = (i % 2 ? h - 5 : 0) - rnd() * 2;
+        ctx.strokeStyle = i % 4 ? '#ff234f' : '#ff5376';
+        ctx.fillRect(a, b, 6, 6);
+        ctx.strokeRect(a, b, 6, 6);
+      }
+    }
+    if (!still) setTimeout(paint, 85);
+  }
+  paint();
+}
+
 const BTIPS = ['相手の後ろにつくと、ねらいの輪が出る。輪が出ているあいだに投げよう。', '羽ばたきダッシュ中に体当たりすると、相手のふうせんを割れる。', '後ろを見ながらアイテムを使うと、追ってくる相手へ投げられる。', 'ドリフトすると、とても小さく曲がれる。後ろを取られたら切り返そう。', '追い星は、島や柱のかげに回りこむとかわせる。', '全部割られると2点失う。あと1つのときは、泡で守ろう。', '地図は、いつも自分の向いている方が上。'];
 const TIPS = ['後ろの順位にいると、無敵で突き進む「ほうき星」が出ることがある。どのキャラでも出る。', 'カウントが「1」のあいだにドリフトボタンを押したままにすると、ロケットスタート。', 'ドリフトは青、橙、紫の順にたまる。紫まで待つほど長く加速する。', '羽を集めるほど最高速が上がる。10枚で最大。', '羽が5枚あれば、羽ばたきダッシュでいつでも加速できる。', '前の相手の真後ろにつき続けると、風よけで加速する。', 'ピンクの輪をくぐる瞬間にドリフトボタンを押すと、トリック加速。', '近道の中は、加速していないと失速する。加速アイテムを残しておこう。', '後ろを見ながらアイテムを使うと、後ろへ投げられる。', '守りの泡は、攻撃を1回ふせぐ。1位のときに持っておくと安心。'];
 
@@ -53,7 +104,8 @@ export const menuUI = {
   },
   async pick(id) {
     const c = CHAR[id] || CHARS[0]; this.save.char = c.id; this.store(); press('.rc[data-id]', b => +b.dataset.id === c.id); const I = ui.querySelector('.info'); if (!I) return; I.style.setProperty('--c', c.col);
-    I.innerHTML = `<div class="nm"><small>${c.title}</small><b>${c.name}</b><span class="el">${[...c.el].map(e => `<img src="assets/el/${e}.svg" alt="">`).join('')}</span></div><p class="sty">${c.style}</p><div class="st">${STAT_NAMES.map((n, i) => `<span>${n}</span><i style="--v:${c.st[i]}"></i><b>${c.st[i]}</b>`).join('')}</div><div class="uni"><span class="ic"><img src="assets/icon/${c.id}.webp" alt=""></span><b><small>固有</small>${c.uni.name}</b><span>${c.uni.desc}</span></div><div class="pl">${c.pool.filter(i => this.mode !== 'bt' || BW[i]).map(i => `<span title="${ITEMS[i].desc}">${ICON[i]}<small>${ITEMS[i].name}</small></span>`).join('')}</div><button class="big a" data-a="go"><span>これで飛ぶ</span></button>`; this.on({ go: () => this.stage() }); if (this.mode === 'bt') { I.querySelector('.uni>span:last-child').textContent = BUNI[c.id]; } if (this.mode === 'rh') { I.querySelectorAll('.st,.uni,.pl').forEach(e => e.remove()); I.querySelector('.sty').hidden = true; I.querySelector('.sty').insertAdjacentHTML('afterend', '<ul class="ru rr0"><li>曲といっしょに、一本道を<b>1回だけ</b>飛ぶ</li><li>音に合わせて並んだ<b>輪をくぐった数</b>がスコア</li><li>赤と白のしかけに当たると、少しのあいだ動けない</li><li>キャラクターの性能は<b>関係なし</b>。好きな子で飛ぼう</li></ul>'); }
+    I.innerHTML = `<div class="nm"><small>${c.title}</small><b>${c.name}</b><span class="el">${[...c.el].map(e => `<img src="assets/el/${e}.svg" alt="">`).join('')}</span></div><p class="sty">${c.style}</p><div class="st">${STAT_NAMES.map((n, i) => `<span>${n}</span>${statBar(c.st[i])}`).join('')}</div><div class="uni"><span class="ic"><img src="assets/icon/${c.id}.webp" alt=""></span><b><small>固有</small>${c.uni.name}</b><span>${c.uni.desc}</span></div><div class="pl">${c.pool.filter(i => this.mode !== 'bt' || BW[i]).map(i => `<span title="${ITEMS[i].desc}">${ICON[i]}<small>${ITEMS[i].name}</small></span>`).join('')}</div><button class="big a" data-a="go"><span>これで飛ぶ</span></button>`; this.on({ go: () => this.stage() }); if (this.mode === 'bt') { I.querySelector('.uni>span:last-child').textContent = BUNI[c.id]; } if (this.mode === 'rh') { I.querySelectorAll('.st,.uni,.pl').forEach(e => e.remove()); I.querySelector('.sty').hidden = true; I.querySelector('.sty').insertAdjacentHTML('afterend', '<ul class="ru rr0"><li>曲といっしょに、一本道を<b>1回だけ</b>飛ぶ</li><li>音に合わせて並んだ<b>輪をくぐった数</b>がスコア</li><li>赤と白のしかけに当たると、少しのあいだ動けない</li><li>キャラクターの性能は<b>関係なし</b>。好きな子で飛ぼう</li></ul>'); }
+    I.querySelectorAll('.st canvas').forEach(sealGauge);
     const S = this.show; S.want = c.id; S.d2.material.color.set(c.col); this.backdrop(c); try { const d = await loadChar(c.id); if (S.want !== c.id) return; S.m?.dispose(); S.m = new CharModel(d, 0, c.col2); S.scene.add(S.m.root); S.t = 0; } catch (e) { console.error(e); }
   },
   turn(dt) { const S = this.show, A = innerWidth / innerHeight, m = S.m, moc = m?.kind === 'mochi'; S.a += dt * .55; TOON.uTime.value += dt; const h = moc ? .95 : 1.75; S.cam.position.set(0, h * .62, h * (A < 1.4 ? 5 : 4.55)); S.cam.lookAt(0, h * .32, 0); S.cam.setViewOffset(innerWidth, innerHeight, innerWidth * .225, innerHeight * .095, innerWidth, innerHeight); S.cam.updateMatrixWorld(); TOON.uSunV.value.copy(S.sun).transformDirection(S.cam.matrixWorldInverse); if (m) { S.t += dt; m.root.rotation.y = Math.sin(S.a) * .75; m.root.position.y = .1 + .05 * Math.sin(S.a * 3); m.update(dt, { w: { [S.t < 1.1 ? 'cheer' : 'hover']: 1 }, speed: .08, steer: 0, flap: 5, amp: .3, face: S.t < 1.1 ? 'happy' : null }); } },

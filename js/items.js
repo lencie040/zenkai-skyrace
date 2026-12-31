@@ -1,9 +1,9 @@
-// アイテムと、11人それぞれの固有アイテム
-import * as THREE from '../lib/three.module.min.js?v=1.9.2';
-import { ITEMS } from './chars.js?v=1.9.2';
-import { clamp, damp, mod, lerp } from './track.js?v=1.9.2';
-import { K, matAdd } from './fx.js?v=1.9.2';
-import { toon } from './model.js?v=1.9.2';
+// アイテムと、キャラクターごとの固有アイテム
+import * as THREE from '../lib/three.module.min.js?v=1.10.0';
+import { ITEMS } from './chars.js?v=1.10.0';
+import { clamp, damp, mod, lerp } from './track.js?v=1.10.0';
+import { K, matAdd } from './fx.js?v=1.10.0';
+import { toon } from './model.js?v=1.10.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), v0 = V(), M4 = new THREE.Matrix4();
 const starShape = (r, n = 5, k = .5) => { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI + Math.PI / 2, q = i % 2 ? r * k : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } return new THREE.ExtrudeGeometry(s, { depth: r * .25, bevelEnabled: true, bevelSize: r * .08, bevelThickness: r * .08, bevelSegments: 1 }).center(); };
 export const makeTrain = (cars = 1, cols = ['#5fc4c6', '#ffd9ec', '#ffe08a']) => { // 夢の列車
@@ -219,6 +219,50 @@ export class Items {
     const R = this.race, a = r.s + 15, b = a + 270, P = []; R.flash('#5a2a8a', .55); const e = this.zone(r, a, b, 7.5, .7, '#a86aff', .3, (dt, e) => { for (const [m, s, x, y, q] of P) { this.place(m, s, x, y + Math.sin(e.t * 2 + q) * 1.2); m.rotateY(Math.sin(e.t * 3 + q) * .4); m.scale.setScalar(Math.min(1, e.t * 3)); } if (Math.random() < dt * 60) R.fx.burst(R.track.pos(lerp(a, b, Math.random()), (Math.random() - .5) * 28, (Math.random() - .5) * 16, V()), { n: 1, color: [0xa86aff, 0xf07f22], speed: 4, size: 3, life: .9 }); }, () => { for (const [, s, x, y] of P) { R.fx.boom(R.track.pos(s, x, y, V()), [0xf07f22, 0xa86aff], 11); this.blast(r, s, x, y, 15, { t: 1.1 }); } R.sound('bigboom', a + 100); });
     for (let i = 0; i < 9; i++) { const s = a + 15 + i * 30, f = R.track.at(s), m = makePumpkin(2.6), x = Math.sin(i * 2.4) * f.w * .7, y = Math.cos(i * 1.9) * f.h * .6; e.obj.add(m); P.push([m, s, x, y, i]); }
     r.ghost = Math.max(r.ghost, 2); r.boost(2, 1.34);
+  }
+  // 初日の出を囲む五弁の梅。花が開ききる瞬間だけ当たり判定を出す。
+  bloom(p, axis, delay, radius, explode) {
+    const R = this.race, flower = new THREE.Group();
+    const red = matAdd(0xff3016, .8), gold = matAdd(0xffc445, .94);
+    for (let i = 0; i < 5; i++) {
+      const a = Math.PI * 2 * i / 5;
+      const petal = new THREE.Mesh(R.fx.ballG, red);
+      petal.position.set(Math.sin(a) * .54, Math.cos(a) * .54, 0);
+      petal.rotation.z = -a;
+      petal.scale.set(.35, .46, .14);
+      flower.add(petal);
+    }
+    const sun = new THREE.Mesh(R.fx.ballG, gold);
+    sun.scale.setScalar(.31);
+    flower.add(sun);
+    flower.position.copy(p);
+    flower.quaternion.setFromUnitVectors(V(0, 0, 1), axis);
+    flower.scale.setScalar(.001);
+    let opened = false;
+    R.fx.run(flower, delay + .4, (k, dt, e) => {
+      const t = e.t - delay;
+      flower.scale.setScalar(radius * (.05 + .95 * clamp(1 + t / .42, 0, 1)));
+      flower.rotateZ(dt * 1.6);
+      if (t < 0) return;
+      if (!opened) {
+        opened = true;
+        R.fx.boom(p, [0xff4819, 0xffb236, 0xffeeee], radius, axis);
+        explode();
+      }
+      red.opacity = gold.opacity = Math.max(0, 1 - t / .4) * .7;
+    }, () => { red.dispose(); gold.dispose(); });
+  }
+  u16(r) { // 紅梅の初日の出。発動地点を基準に、通信相手の画面でも同じ位置に咲く。
+    const R = this.race, tr = R.track;
+    r.boost(4.35, 1.40);
+    for (let i = 0; i < 3; i++) {
+      const s = mod(r.s + 75 + i * 78, tr.L), f = tr.at(s);
+      const x = (i - 1) * f.w * .3;
+      this.bloom(tr.pos(s, x, 0, V()), f.t.clone(), .42 + .37 * i, 19, () => {
+        this.blast(r, s, x, 0, 19);
+        R.sound('bigboom', s);
+      });
+    }
   }
   u14(r) { // シェリア：貫く光
     const R = this.race, tr = R.track, n = 46, sg = 10, LEN = 340, geo = new THREE.BufferGeometry(), pos = new Float32Array(n * (sg + 1) * 3), ix = []; for (let i = 0; i < n - 1; i++) for (let k = 0; k < sg; k++) { const a = i * (sg + 1) + k, b = a + sg + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); } geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(ix);
