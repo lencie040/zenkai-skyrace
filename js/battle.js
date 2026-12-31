@@ -1,15 +1,16 @@
 // ふうせんバトル：広い空の闘技場を自由に飛び、アイテムを当て合う
-import * as THREE from '../lib/three.module.min.js?v=1.10.0';
-import { FXU, clamp, damp, smooth, lerp } from './track.js?v=1.10.0';
-import { scenery, merge } from './scenery.js?v=1.10.0';
-import { toon, TOON } from './model.js?v=1.10.0';
-import { Q, det, seg } from './quality.js?v=1.10.0';
-import { Fx, K } from './fx.js?v=1.10.0';
-import { Race, boxObj, ringG, ringObj, cloudObj, millObj, featherIM } from './race.js?v=1.10.0';
-import { Racer, DASH, DR, DRB, SCALE } from './racer.js?v=1.10.0';
-import { BItems, AIM } from './bitems.js?v=1.10.0';
-import { marshmallow } from './lands.js?v=1.10.0';
-import { rim, shell, at, MID } from './arenas.js?v=1.10.0';
+import { battleInput } from './expert.js?v=1.11.0';
+import * as THREE from '../lib/three.module.min.js?v=1.11.0';
+import { FXU, clamp, damp, smooth, lerp } from './track.js?v=1.11.0';
+import { scenery, merge } from './scenery.js?v=1.11.0';
+import { toon, TOON } from './model.js?v=1.11.0';
+import { Q, det, seg } from './quality.js?v=1.11.0';
+import { Fx, K } from './fx.js?v=1.11.0';
+import { Race, boxObj, ringG, ringObj, cloudObj, millObj, featherIM } from './race.js?v=1.11.0';
+import { Racer, DASH, DR, DRB, SCALE } from './racer.js?v=1.11.0';
+import { BItems, AIM } from './bitems.js?v=1.11.0';
+import { marshmallow } from './lands.js?v=1.11.0';
+import { rim, shell, at, MID } from './arenas.js?v=1.11.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), M4 = new THREE.Matrix4(), v1 = V(), v2 = V(), v3 = V(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), ONE = V(1, 1, 1);
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), SPD = .82; // 闘技場では、少しゆっくり・小回りに
 export const BALLOONS = 3, LOSE = 2, TIMES = [120, 180, 300];
@@ -69,6 +70,7 @@ export class Flyer extends Racer {
   // ---- CPU ----
   think(dt, inp) {
     const R = this.race, C = this.cpu || R.cpu, a = this.ai, I = R.items; inp.driftP = inp.itemP = inp.swapP = inp.dashP = inp.back = inp.brake = inp.drift = false; if (!this.live || R.state !== 'race') { inp.steer = inp.pitch = 0; return; } a.t -= dt; a.use -= dt; const G = a.g ||= V(), foe = a.foe;
+    if (C.expert) return battleInput(this, dt, inp, AIM, MID);
     if (a.t <= 0) { // 次に向かう場所を決める
       a.t = lerp(.5, .16, C.smart) + Math.random() * .15; const turn = p => Math.abs(wrap(this.yaw - Math.atan2(p.x - this.p.x, p.z - this.p.z))); let best = null, bs = 1e9; for (const o of I.foes(this)) { if (o.ghost > 0) continue; const s = o.p.distanceTo(this.p) * (o.rank === 1 ? .85 : 1) + turn(o.p) * 26 + (o.safe ? 70 : 0) + (o === foe ? -25 : 0); if (s < bs) { bs = s; best = o; } } a.foe = best;
       a.box = null; if (this.roul <= 0 && this.items.length < (C.smart > .5 ? 2 : 1)) { bs = 1e9; for (const o of R.rings) { if (o.type !== 'item' || o.off > 0 || a.no === o && R.time < a.noT) continue; const s = o.p.distanceTo(this.p) + turn(o.p) * 24 + ((o.idx * 37 + this.slot * 23) % 50) * (1 - C.pick * .6); if (s < bs) { bs = s; a.box = o; } } }

@@ -1,12 +1,12 @@
 // 埃麗亜の砂都・海界の珊瑚宮・檸檬国レモンタワー（第2界「たびの杯」）の景色と、その3コースだけのしかけ
-import * as THREE from '../lib/three.module.min.js?v=1.10.0';
-import { toon } from './model.js?v=1.10.0';
-import { FXU, mod } from './track.js?v=1.10.0';
-import { matAdd } from './fx.js?v=1.10.0';
-import { merge, M, rock } from './scenery.js?v=1.10.0';
-import { put, cyl, cone, box, ball, tree } from './decor.js?v=1.10.0';
-import { ring, blob, disk } from './lands3.js?v=1.10.0';
-import { Q, seg } from './quality.js?v=1.10.0';
+import * as THREE from '../lib/three.module.min.js?v=1.11.0';
+import { toon } from './model.js?v=1.11.0';
+import { FXU, mod } from './track.js?v=1.11.0';
+import { matAdd } from './fx.js?v=1.11.0';
+import { merge, M, rock } from './scenery.js?v=1.11.0';
+import { put, cyl, cone, box, ball, tree } from './decor.js?v=1.11.0';
+import { ring, blob, disk } from './lands3.js?v=1.11.0';
+import { Q, seg } from './quality.js?v=1.11.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;
 const nub = (r, c, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) => [new THREE.IcosahedronGeometry(r, r < .3 ? 0 : 1), c, M(x, y, z, sx, sy, sz)]; // 数の多い小さな丸
 const arc = (r, w, c, a, x = 0, y = 0, z = 0, sx = 1, sy = 1, ry = 0, n = 28) => [new THREE.TorusGeometry(r, w, 7, seg(n), a), c, M(x, y, z, sx, sy, 1, ry)];

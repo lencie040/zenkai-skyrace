@@ -1,6 +1,7 @@
 // 走者：飛行の物理、ドリフト、ターボ、CPUの操縦
-import * as THREE from '../lib/three.module.min.js?v=1.10.0';
-import { clamp, lerp, damp, mod, smooth, CR } from './track.js?v=1.10.0';
+import * as THREE from '../lib/three.module.min.js?v=1.11.0';
+import { clamp, lerp, damp, mod, smooth, CR } from './track.js?v=1.11.0';
+import { raceInput } from './expert.js?v=1.11.0';
 const V = () => new THREE.Vector3();
 export const BASE = 70, CLASSES = [{ name: 'そよかぜ', k: .84 }, { name: 'はやて', k: 1 }, { name: 'しっぷう', k: 1.13 }];
 // CPUの強さ。飛ぶ速さは全員プレイヤーと同じで、ちがうのは腕前だけ
@@ -11,6 +12,8 @@ export const CPUS = [
   { name: 'つよい', line: .35, drift: .55, lvl: 1, sight: 62, err: .25, dodge: .5, cut: .3, rocket: .45, use: 1.1, smart: .4, trick: .75, slip: 0, pick: .55, brk: .4, brkV: .78, wide: .12 },
   { name: 'おに', line: .65, drift: .8, lvl: 2, sight: 80, err: .15, dodge: .75, cut: .6, rocket: .75, use: .8, smart: .8, trick: .9, slip: .6, pick: .85, brk: .08, brkV: .78, wide: 0 },
   { name: '超おに', line: 1, drift: 1, lvl: 2, sight: 105, err: .02, dodge: .98, cut: 1, rocket: 1, use: .45, smart: 1, trick: 1, slip: .85, pick: 1, brk: 0, brkV: .78, wide: 0 },
+  // 全界級は専用の進路探索・アイテム判断を使う。スタートと射撃の精度だけ共通。
+  { name: '全界級', expert: true, rocket: 1, err: 0 },
 ];
 export const DASH = 5; // 羽ばたきダッシュで使う羽の数
 export const DR = [.75, 1.75, 3], DRCOL = ['#5fd8ff', '#ffb03a', '#d47bff'], DRB = [.65, 1.25, 2.1]; // ドリフトの段階：ためる秒数、色、加速の秒数
@@ -171,6 +174,7 @@ export class Racer {
   // ---- CPU ----
   think(dt, inp) {
     const R = this.race, C = this.cpu || R.cpu, tr = R.track, a = this.ai, f = this.f, L = tr.L; a.t -= dt; inp.driftP = inp.itemP = inp.swapP = inp.dashP = inp.back = inp.brake = false;
+    if (C.expert) return raceInput(this, dt, inp, C);
     this.useItems(dt, inp, C, a);
     if (a.cut || this.out) return this.thinkCut(dt, inp, C, a);
     if (a.t <= 0) { // 次に向かう場所を決める

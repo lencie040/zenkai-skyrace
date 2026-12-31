@@ -132,6 +132,7 @@ body.kb #ui :focus{outline:4px solid var(--sky);outline-offset:3px}
 .crs .gm{border-top:2px solid var(--line);padding-top:.6em}.crs .gm p{line-height:1.45;text-wrap:pretty}.bt img{width:1.5em;height:1.5em;border-radius:50%;object-fit:cover;object-position:50% 8%;vertical-align:-.35em;margin-right:.4em}.bt{display:flex;justify-content:space-between;align-items:center;background:#1c235012;padding:.25em .8em}.bt b{font-size:1.25em;font-variant-numeric:tabular-nums}
 .cl{list-style:none;padding:0;display:grid;gap:.5em}.cl li{display:grid;grid-template-columns:calc(var(--u)*5.6) 1fr;gap:1em;align-items:center}.cl svg{height:calc(var(--u)*5);width:100%}.cl b{display:block;line-height:1.3}.cl small{display:block;line-height:1.35;color:var(--ink2)}
 .rule{display:grid;gap:.45em;margin-top:auto}.rule>div{display:flex;align-items:center;gap:.7em}.rule>div>span{font-size:.85em;color:var(--ink2);line-height:1.3;width:6.2em;flex:none}.rule .seg{flex:1}.tac .mp svg{height:calc(var(--u)*9)}.tac dd{margin:0}.tac .rule .note{font-size:.82em;line-height:1.4}.rule .seg button{flex:1;padding:.32em .2em!important}.crs .big.a{margin-top:0!important}
+@media (max-aspect-ratio:3/2){.rule{grid-template-columns:minmax(0,1fr)}.rule .seg{min-width:0}#ui .rule .seg button[data-a=cpu]{min-width:0;font-size:min(.9em,1.23vw);padding:.45em .05em!important}}
 
 /* ==== 読み込み ==== */
 .load{position:absolute;inset:0;background:var(--navy);color:#fff}.load>.ph{position:absolute;inset:0;animation:zm 6s both ease-out}@keyframes zm{from{transform:scale(1.08)}}

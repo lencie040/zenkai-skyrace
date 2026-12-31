@@ -11,10 +11,10 @@
 <link rel="icon" href="assets/icon/11.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=1.10.0">
+<link rel="stylesheet" href="css/style.css?v=1.11.0">
 <script>
 // 新しい版が公開されていたら読み直す（ほかのアプリから戻ったときにも、main.js から呼ぶ）
-window.VER='1.10.0';
+window.VER='1.11.0';
 window.newer=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(({v})=>{
   const S=sessionStorage,[o,t]=(S.getItem('upd')||'').split('|');if(!v||v===VER||o===v&&Date.now()-t<6e4)return; // 切り替わらないときに何度も読み直さない
   S.setItem('upd',v+'|'+Date.now());const u=new URL(location);u.searchParams.set('v',v);location.replace(u);
@@ -48,6 +48,6 @@ addEventListener('unhandledrejection',function(e){bootNG(String(e.reason&&e.reas
 <div id="ui"><div class="boot"><b>読みこみ中…</b></div></div>
 <div id="rot"><div><b>スマホを横に向けてください</b><p>横にしても変わらないときは、画面の向きのロックを外してください。</p><button hidden>全画面の横向きで遊ぶ</button></div></div>
 <noscript>このゲームにはJavaScriptが必要です。</noscript>
-<script type="module" src="js/main.js?v=1.10.0"></script>
+<script type="module" src="js/main.js?v=1.11.0"></script>
 </body>
 </html>

@@ -1,9 +1,9 @@
 // アイテムと、キャラクターごとの固有アイテム
-import * as THREE from '../lib/three.module.min.js?v=1.10.0';
-import { ITEMS } from './chars.js?v=1.10.0';
-import { clamp, damp, mod, lerp } from './track.js?v=1.10.0';
-import { K, matAdd } from './fx.js?v=1.10.0';
-import { toon } from './model.js?v=1.10.0';
+import * as THREE from '../lib/three.module.min.js?v=1.11.0';
+import { ITEMS } from './chars.js?v=1.11.0';
+import { clamp, damp, mod, lerp } from './track.js?v=1.11.0';
+import { K, matAdd } from './fx.js?v=1.11.0';
+import { toon } from './model.js?v=1.11.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), v0 = V(), M4 = new THREE.Matrix4();
 const starShape = (r, n = 5, k = .5) => { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI + Math.PI / 2, q = i % 2 ? r * k : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } return new THREE.ExtrudeGeometry(s, { depth: r * .25, bevelEnabled: true, bevelSize: r * .08, bevelThickness: r * .08, bevelSegments: 1 }).center(); };
 export const makeTrain = (cars = 1, cols = ['#5fc4c6', '#ffd9ec', '#ffe08a']) => { // 夢の列車

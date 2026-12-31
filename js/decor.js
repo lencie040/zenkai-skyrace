@@ -1,11 +1,11 @@
 // グラフィック「高」「最高」で増える飾り。コースごとの建物・生きもの・空気中の粒・遠景
-import * as THREE from '../lib/three.module.min.js?v=1.10.0';
-import { toon } from './model.js?v=1.10.0';
-import { FXU } from './track.js?v=1.10.0';
-import { matAdd } from './fx.js?v=1.10.0';
-import { rng, merge, M, rock } from './scenery.js?v=1.10.0';
-import { seg } from './quality.js?v=1.10.0';
-import { LANDS } from './lands.js?v=1.10.0';
+import * as THREE from '../lib/three.module.min.js?v=1.11.0';
+import { toon } from './model.js?v=1.11.0';
+import { FXU } from './track.js?v=1.11.0';
+import { matAdd } from './fx.js?v=1.11.0';
+import { rng, merge, M, rock } from './scenery.js?v=1.11.0';
+import { seg } from './quality.js?v=1.11.0';
+import { LANDS } from './lands.js?v=1.11.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, UP = V(0, 1, 0), I4 = new THREE.Matrix4(), OUT = '\n#include <colorspace_fragment>\n';
 export const put = (list, x, y, z, s = 1, ry = 0) => list.map(([g, c, m]) => [g, c, M(x, y, z, s, s, s, ry).multiply(m || I4)]);
 export const cyl = (r0, r1, h, c, x = 0, y = 0, z = 0, n = 12) => [new THREE.CylinderGeometry(r0, r1, h, seg(n)), c, M(x, y, z)];

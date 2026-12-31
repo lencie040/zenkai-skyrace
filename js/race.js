@@ -1,22 +1,22 @@
 // レース1回ぶんの進行：コースの仕掛け、当たり判定、カメラ
-import * as THREE from '../lib/three.module.min.js?v=1.10.0';
-import { Track, buildTrackMesh, FXU, clamp, lerp, damp, mod, smooth } from './track.js?v=1.10.0';
-import { scenery, merge } from './scenery.js?v=1.10.0';
-import { toon, TOON, CharModel, loadChar, charLod } from './model.js?v=1.10.0';
-import { Q, seg, det } from './quality.js?v=1.10.0';
-import { Fx, SpeedLines, K, matAdd } from './fx.js?v=1.10.0';
-import { Racer, CLASSES, CPUS, DRCOL, SCALE, BASE } from './racer.js?v=1.10.0';
-import { Items, makeTrain } from './items.js?v=1.10.0';
-import { Recorder, Ghost } from './ghost.js?v=1.10.0';
-import { LANDS, marshmallow, chocoFall, pendulum, iceRing, PEND, PENDR, ICER } from './lands.js?v=1.10.0';
-import { gimmicks2 } from './lands2.js?v=1.10.0';
-import { gimmicks3 } from './lands3.js?v=1.10.0';
-import { gimmicks4 } from './lands4.js?v=1.10.0';
-import { gimmicks5 } from './lands5.js?v=1.10.0';
-import { gimmicks6 } from './lands6.js?v=1.10.0';
-import { gimmicks7 } from './lands7.js?v=1.10.0';
+import * as THREE from '../lib/three.module.min.js?v=1.11.0';
+import { firePhase, Track, buildTrackMesh, FXU, clamp, lerp, damp, mod, smooth } from './track.js?v=1.11.0';
+import { scenery, merge } from './scenery.js?v=1.11.0';
+import { toon, TOON, CharModel, loadChar, charLod } from './model.js?v=1.11.0';
+import { Q, seg, det } from './quality.js?v=1.11.0';
+import { Fx, SpeedLines, K, matAdd } from './fx.js?v=1.11.0';
+import { Racer, CLASSES, CPUS, DRCOL, SCALE, BASE } from './racer.js?v=1.11.0';
+import { Items, makeTrain } from './items.js?v=1.11.0';
+import { Recorder, Ghost } from './ghost.js?v=1.11.0';
+import { LANDS, marshmallow, chocoFall, pendulum, iceRing, PEND, PENDR, ICER } from './lands.js?v=1.11.0';
+import { gimmicks2 } from './lands2.js?v=1.11.0';
+import { gimmicks3 } from './lands3.js?v=1.11.0';
+import { gimmicks4 } from './lands4.js?v=1.11.0';
+import { gimmicks5 } from './lands5.js?v=1.11.0';
+import { gimmicks6 } from './lands6.js?v=1.11.0';
+import { gimmicks7 } from './lands7.js?v=1.11.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M4 = new THREE.Matrix4(), v1 = V(), v2 = V(), v3 = V(), qr = new THREE.Quaternion(), qy = new THREE.Quaternion(), AY = V(0, 1, 0), AZ = V(0, 0, 1);
-const FMAX = 260, FP = 5.2;
+const FMAX = 260;
 
 // ---- バトルでも使う部品 ----
 export const boxObj = orb => { const g = new THREE.Group(), m = new THREE.Mesh(orb, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: FXU, vertexShader: 'varying vec3 n,v,p; void main(){ p=position; vec4 m=modelViewMatrix*vec4(position,1.); n=normalize(normalMatrix*normal); v=normalize(-m.xyz); gl_Position=projectionMatrix*m; }', fragmentShader: 'varying vec3 n,v,p; uniform float uT; void main(){ float f=1.-abs(dot(n,v)); vec3 c=.6+.4*cos(6.283*(vec3(0.,.33,.67)+p.y*.22+uT*.4)); gl_FragColor=vec4(c+f*.35,.42+f*.55); }' })), q = new THREE.Mesh(new THREE.OctahedronGeometry(.85), new THREE.MeshBasicMaterial({ color: 0xffffff })); g.add(m, q); return g; }; // アイテムの宝玉
@@ -195,7 +195,7 @@ export class Race {
     for (const o of this.solids) if (o.type === 'rock') { o.obj.rotation.y += dt * .2; }
     for (const o of this.clouds) { o.x = clamp(o.x0 + Math.sin(this.t * .9 + o.ph * Math.PI) * o.amp, -tr.at(o.s, this._c ||= {}).w + 2, this._c.w - 2); tr.pos(o.s, o.x, o.y, o.obj.position); o.obj.quaternion.setFromUnitVectors(AY, this._c.u); o.obj.children.at(-1).visible = Math.sin(this.t * 11 + o.ph) > -.3; }
     for (const o of this.rotors) o.rot.rotation.z = o.spd * this.t;
-    for (const o of this.fires) { const q = mod(this.t + o.ph * FP, FP), st = q < 1.5 ? 1 : q < 2.7 ? 2 : q < 4.1 ? 3 : 0; if (st === 2 && o.st !== 2) { this.sound('fire', o.s); this.shake(o.s, .25); } o.st = st; const [w, a, b, c] = o.m, e = st === 2 ? Math.min(1, (q - 1.5) * 7, (2.7 - q) * 7) : 0; w.visible = st === 1 || st === 3; w.material.color.set(st === 3 ? 0xffb070 : 0xffd34d); w.material.opacity = st === 1 ? .1 + .28 * Math.abs(Math.sin(q * q * 9)) : .2 * (4.1 - q); w.scale.set(st === 1 ? .35 + .3 * q : 1.35, 1, st === 1 ? .35 + .3 * q : 1.35); for (const m of [a, b, c]) { m.visible = e > 0; m.scale.set(e * (1 + .08 * Math.sin(this.t * 40)), 1, e); } if (e > 0 && Math.random() < dt * 40 && Math.abs(tr.gap(o.s, H.s)) < 200) this.fx.burst(tr.pos(o.s, o.x, (Math.random() - .5) * 16, v1), { n: 2, color: [0xff7a2a, 0xffd34d], speed: 12, size: 2.4, life: .6, spread: 2 }); }
+    for (const o of this.fires) { const q = firePhase(this.t, o.ph), st = q < 1.5 ? 1 : q < 2.7 ? 2 : q < 4.1 ? 3 : 0; if (st === 2 && o.st !== 2) { this.sound('fire', o.s); this.shake(o.s, .25); } o.st = st; const [w, a, b, c] = o.m, e = st === 2 ? Math.min(1, (q - 1.5) * 7, (2.7 - q) * 7) : 0; w.visible = st === 1 || st === 3; w.material.color.set(st === 3 ? 0xffb070 : 0xffd34d); w.material.opacity = st === 1 ? .1 + .28 * Math.abs(Math.sin(q * q * 9)) : .2 * (4.1 - q); w.scale.set(st === 1 ? .35 + .3 * q : 1.35, 1, st === 1 ? .35 + .3 * q : 1.35); for (const m of [a, b, c]) { m.visible = e > 0; m.scale.set(e * (1 + .08 * Math.sin(this.t * 40)), 1, e); } if (e > 0 && Math.random() < dt * 40 && Math.abs(tr.gap(o.s, H.s)) < 200) this.fx.burst(tr.pos(o.s, o.x, (Math.random() - .5) * 16, v1), { n: 2, color: [0xff7a2a, 0xffd34d], speed: 12, size: 2.4, life: .6, spread: 2 }); }
     for (const o of this.movers) { [o.x, o.y] = o.xy(this.t); if (o.step) { o.step(this.t); continue; } if (o.type === 'pend') { o.obj.userData.arm.rotation.z = o.ang(this.t); continue; } tr.pos(o.s, o.x, o.type === 'choco' ? 0 : o.y, o.obj.position); if (o.type === 'mallow') { o.sq = Math.max(0, o.sq - dt * 1.6); const k = .05 * Math.sin(this.t * 3.4 + o.idx) + .34 * o.sq * Math.cos(o.sq * 18), c = o.obj.children[0]; c.scale.set(1 + k, 1 - k, 1 + k); } else if (o.type === 'hoop') o.obj.children[0].rotation.z = this.t * .35; }
     for (const o of this.trains) { o.s = mod(o.s0 + 90 * this.cls.k * this.t, tr.L); o.g.userData.cars.forEach((c, i) => { const s = o.s - i * 10.5, [x, y] = this.tx(s), f = tr.at(s, this._u ||= {}); tr.pos(s, x, y, c.position); const [x2, y2] = this.tx(s + 3); tr.pos(s + 3, x2, y2, v2); c.up.copy(f.u); c.lookAt(v2); }); if (Math.random() < dt * 30 && Math.abs(tr.gap(o.s, H.s)) < 260) this.fx.burst(o.g.userData.cars[4].position, { n: 2, color: [0xffe08a, 0xffb0dc, 0x9fe8ff], speed: 5, size: 2, life: 1.1, k: K.star, spread: 3 }); }
     this._dg = [...this.solids, ...this.clouds, ...this.fires.filter(o => o.st === 1 || o.st === 2), ...this.items.ents.filter(e => e.type === 'trap' || e.type === 'fake').map(e => ({ s: e.s, x: e.x, y: e.y, r: e.r, fake: e.type === 'fake', id: e.id })), ...this.trains.map(o => ({ train: true, s: mod(o.s - 20, tr.L), x: this.tx(o.s)[0], y: this.tx(o.s)[1], r: 4 }))];

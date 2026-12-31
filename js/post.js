@@ -1,5 +1,5 @@
 // グラフィック「最高」の仕上げ：光のにじみ、太陽からの光のすじ、色の調整
-import * as THREE from '../lib/three.module.min.js?v=1.10.0';
+import * as THREE from '../lib/three.module.min.js?v=1.11.0';
 const VS = 'varying vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }';
 export class Post {
   constructor(r) {
