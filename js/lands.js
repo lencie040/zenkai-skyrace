@@ -1,17 +1,17 @@
 // お菓子の空・墓場・氷の谷の景色と、その3コースだけのしかけの見た目（古樹の森・雷の宮・舞踏城は lands2.js、月見の里・大時計・聖宮は lands3.js、第2界は lands4.js 〜 lands7.js）
-import * as THREE from '../lib/three.module.min.js?v=1.9.1';
-import { toon } from './model.js?v=1.9.1';
-import { FXU } from './track.js?v=1.9.1';
-import { matAdd } from './fx.js?v=1.9.1';
-import { merge, M, rock } from './scenery.js?v=1.9.1';
-import { put, cyl, cone, box, ball as orb, tower } from './decor.js?v=1.9.1';
-import { Q, seg } from './quality.js?v=1.9.1';
-import { LANDS2 } from './lands2.js?v=1.9.1';
-import { LANDS3 } from './lands3.js?v=1.9.1';
-import { LANDS4 } from './lands4.js?v=1.9.1';
-import { LANDS5 } from './lands5.js?v=1.9.1';
-import { LANDS6 } from './lands6.js?v=1.9.1';
-import { LANDS7 } from './lands7.js?v=1.9.1';
+import * as THREE from '../lib/three.module.min.js?v=1.9.2';
+import { toon } from './model.js?v=1.9.2';
+import { FXU } from './track.js?v=1.9.2';
+import { matAdd } from './fx.js?v=1.9.2';
+import { merge, M, rock } from './scenery.js?v=1.9.2';
+import { put, cyl, cone, box, ball as orb, tower } from './decor.js?v=1.9.2';
+import { Q, seg } from './quality.js?v=1.9.2';
+import { LANDS2 } from './lands2.js?v=1.9.2';
+import { LANDS3 } from './lands3.js?v=1.9.2';
+import { LANDS4 } from './lands4.js?v=1.9.2';
+import { LANDS5 } from './lands5.js?v=1.9.2';
+import { LANDS6 } from './lands6.js?v=1.9.2';
+import { LANDS7 } from './lands7.js?v=1.9.2';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, OUT = '\n#include <colorspace_fragment>\n';
 const ring = (n, r, f, a0 = 0) => Array.from({ length: n }, (_, i) => { const a = a0 + i / n * TAU; return f(Math.cos(a) * r, Math.sin(a) * r, a, i); }).flat();
 

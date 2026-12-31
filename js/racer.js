@@ -1,6 +1,6 @@
 // 走者：飛行の物理、ドリフト、ターボ、CPUの操縦
-import * as THREE from '../lib/three.module.min.js?v=1.9.1';
-import { clamp, lerp, damp, mod, smooth, CR } from './track.js?v=1.9.1';
+import * as THREE from '../lib/three.module.min.js?v=1.9.2';
+import { clamp, lerp, damp, mod, smooth, CR } from './track.js?v=1.9.2';
 const V = () => new THREE.Vector3();
 export const BASE = 70, CLASSES = [{ name: 'そよかぜ', k: .84 }, { name: 'はやて', k: 1 }, { name: 'しっぷう', k: 1.13 }];
 // CPUの強さ。飛ぶ速さは全員プレイヤーと同じで、ちがうのは腕前だけ
@@ -20,6 +20,12 @@ export class Racer {
   constructor(race, ch, slot, human) {
     this.race = race; this.ch = ch; this.human = human; this.slot = slot; const [a, b, c, d, e] = ch.st;
     this.top = BASE * race.cls.k * (.962 + .0072 * a); this.acc = .62 + .105 * b; this.hnd = (1.2 + .062 * c) * Math.sqrt(race.cls.k); this.wt = .65 + .075 * d; this.tb = .74 + .052 * e;
+    // レースの重さ補正。最軽量の2を基準に、10で最大になる。
+    this.weightK = clamp((d - 2) / 8, 0, 1);
+    // 押し合いは重さの差に比例。速度維持と衝撃への耐性は、重いほど1段あたりの伸びを大きくする。
+    this.inertia = this.weightK * (.5 + .5 * this.weightK);
+    this.coast = 0;
+    this.contacts = new Set();
     this.p = V(); this.f = {}; this.dir = V(); this.s = 0; this.prog = 0; this.x = this.y = 0; this.v = 0; this.psi = this.th = 0; this.kx = this.ky = 0; this.steer = this.pit = 0;
     this.dr = 0; this.drT = 0; this.lvl = 0; this.bT = 0; this.bK = 1.3; this.spin = 0; this.spinD = 1; this.inv = 0; this.star = 0; this.shield = 0; this.slow = 0; this.slowK = 1; this.freeze = 0; this.rew = 0; this.fog = 0; this.ghost = 0; this.train = 0; this.com = false; this.comX = 0; this.mochi = 0; this.bolt = 0; this.shrink = 0; this.mag = 0; this.sizeK = 1;
     this.trick = 0; this.trickW = 0; this.slip = 0; this.wind = 0; this.off = false; this.fe = 0; this.items = []; this.roul = 0; this.holdT = 0; this.rank = slot + 1; this.lap = 1; this.done = false; this.time = 0; this.hist = []; this.hT = 0; this.roll = 0; this.yawV = 0; this.uniMiss = 0; this.cast = 0; this.missT = 0; this.cape = 0; this.out = false; this.outT = 0; this.outD = 0; this.ok = 0; this.resc = 0; this.g = {};
@@ -31,15 +37,19 @@ export class Racer {
   get safe() { return this.inv > 0 || this.star > 0 || this.train > 0 || this.mochi > 0 || this.bolt > 0 || this.ghost > 0; }
   get rush() { return this.bT > 0 || this.cape > 0 || this.star > 0 || this.train > 0 || this.mochi > 0 || this.bolt > 0 || this.ghost > 0; } // 近道や道の外でも失速しない状態。速さの計算と、近道の表示の両方で使う
   boost(t, k = 1.32, kick = true) { if (this.remote) return; this.bT = Math.max(this.bT, t * (k > 1.29 ? this.tb : 1)); this.bK = this.bT > 0 ? Math.max(this.bK, k) : k; if (kick) this.v = Math.max(this.v, this.top * (k - .1)); this.race.on('boost', this, t); }
+  // 速度が落ちる分だけを軽減する。障害物とアイテムが重なっても、1回の衝撃に対して補正は1つ。
+  impactSpeed(rate, attack = false) {
+    if (this.race.bt || this.race.rh) return rate;
+    return lerp(rate, 1, this.inertia * (attack ? .35 : .4));
+  }
   // 攻撃を受ける。防いだら false
   hit(src, o = {}) {
     if (this.remote) return false; // 通信相手への攻撃は、当たったかどうかを相手の端末が決める
     if (this.done && !o.force) return false; if (this.mochi > 0 && src && src !== this) { this.race.items.reflect(this, src); return false; } if (this.safe) return false;
     if (this.shield > 0) { this.shield = 0; this.inv = .8; this.race.on('guard', this); return false; }
-    // レンシェーは重さを生かして、相手の攻撃を受けても早く立て直す。コースのしかけやバトルは共通。
-    const sturdy = this.ch.id === 7 && src && !this.race.bt;
-    this.spin = (o.t ?? (src ? 1.05 : .75)) * (sturdy ? .8 : 1); this.spinD = this.spin;
-    this.v *= o.v ?? (sturdy ? .45 : src ? .3 : .5);
+    this.spin = o.t ?? (src ? 1.05 : .75); this.spinD = this.spin;
+    this.v *= this.impactSpeed(o.v ?? (src ? .3 : .5), !!src || o.item);
+    this.coast = 0;
     this.inv = this.spin + 1.5; this.dr = 0; this.drT = 0; this.bT = 0; this.trick = 0; const n = Math.min(3, this.fe); this.fe -= n; this.race.on('hit', this, src, n); return true;
   }
   update(dt, inp) {
@@ -80,12 +90,25 @@ export class Racer {
     const ey = this.y / this.f.h; let tp = this.pit * .6; const soft = !this.out && (!this.human || R.assist > 0) && !(this.bT > 0 || this.cape > 0) && !this.ai.cut; if (!soft); else if (ey > .8 && tp > 0) tp *= clamp((1.12 - ey) / .32, 0, 1); if (soft && ey < -.8 && tp < 0) tp *= clamp((1.12 + ey) / .32, 0, 1); this.th = damp(this.th, tp, 7, sd);
     // --- 速さ
     const over = Math.max(Math.abs(this.x) - this.f.w, (Math.abs(this.y) - this.f.h) * 1.2); this.off = over > 1.6; const wide = !this.out && Math.sign(this.x) * this.f.k < .004; // wide=カーブの外側へふくらんだだけ（内側を突っ切るのとは別あつかい）
-    const bst = this.bT > 0, free = this.rush; if (bst) this.bT -= sd; else this.bK = 1.2;
+    const bst = this.bT > 0, free = this.rush;
+    if (bst) {
+      this.bT -= sd;
+      this.coast = this.bT <= 0 ? 1.5 : 0;
+    } else this.bK = 1.2;
     // 夢の特急は加速が重なったときの上乗せを半分にする。ほうき星は従来どおり。
     const turbo = this.train > 0 && !this.com ? 1 + (this.bK - 1) * .5 : this.bK;
     let vt = this.top * (1 + .0055 * this.fe) * (bst ? turbo : 1) * (this.star > 0 ? 1.17 : 1) * (this.wind > 0 ? 1.16 : 1) * (this.train > 0 ? this.com ? 1.7 : 1.5 : 1) * (this.bolt > 0 ? 1.4 : 1) * (this.mochi > 0 ? 1.13 : 1) * (this.ghost > 0 ? 1.12 : 1);
     if (this.off && !free) vt *= this.out ? .45 : wide ? .9 : .7; if (this.cape > 0) vt *= 1.04; if (this.out) vt *= 1 - Math.max(0, this.dir.y) * .4; if (this.slow > 0 && !free) vt *= this.slowK; if (this.shrink > 0) vt *= .8; vt *= 1 - this.f.t.y * .09; if (inp.brake && !(this.train > 0)) vt *= .45; if (this.dr) vt *= .985; vt *= 1 - .035 * Math.abs(this.steer) * (this.dr ? 0 : 1); if (this.done) vt *= .82; if (this.spin > 0) vt *= .4;
-    this.v += (vt - this.v) * (1 - Math.exp(-(this.v > vt ? (inp.brake ? 3 : 1.25) : bst || this.train || this.bolt ? 5 : this.acc) * sd));
+    // ダッシュが自然に切れた直後だけ、通常の速さへ戻るのを緩やかにする。
+    let drag = inp.brake ? 3 : 1.25;
+    if (!bst && this.coast > 0) {
+      if (inp.brake || this.off || this.out || this.slow > 0 || this.shrink > 0 || this.spin > 0 || this.done || this.v <= vt) this.coast = 0;
+      else {
+        drag *= 1 - .35 * this.inertia;
+        this.coast = Math.max(0, this.coast - sd);
+      }
+    }
+    this.v = damp(this.v, vt, this.v > vt ? drag : bst || this.train || this.bolt ? 5 : this.acc, sd);
     // --- 移動
     this.setDir(); const f = this.f; this.p.addScaledVector(this.dir, this.v * sd).addScaledVector(f.r, this.kx * sd).addScaledVector(f.u, this.ky * sd); this.kx *= Math.exp(-3.6 * sd); this.ky *= Math.exp(-3.6 * sd);
     const s0 = this.s, hx = this.dir.clone(), g = this.g; let ds = tr.project(this.p, this.s) - s0; const mx = this.v * sd * (this.out ? 5 : 3) + .6; ds = clamp(ds, -mx, mx); this.s = mod(s0 + ds, tr.L); this.prog += ds; tr.at(this.s, g); this.local(g);
@@ -124,7 +147,7 @@ export class Racer {
   join(np) { // コースへ入り直す
     const R = this.race, tr = R.track, old = this.psi, gain = np - this.ok - this.outD; this.prog = np; this.s = mod(np, tr.L); this.out = false; tr.at(this.s, this.f); this.local(this.f); const d = this.dir, f = this.f; this.psi = Math.atan2(d.dot(f.r), d.dot(f.t)); this.th = Math.asin(clamp(d.dot(f.u), -.7, .7)); if (this.human) R.c.psi += this.psi - old; this.ok = np; if (gain > 40) R.on('short', this, Math.round(gain)); else R.on('join', this);
   }
-  rescue() { this.rx = clamp(this.x, -this.f.w * .6, this.f.w * .6); this.ry = 0; this.resc = 1.1; if (this.com) this.train = 0; this.out = false; this.prog = this.ok; this.s = mod(this.ok, this.race.track.L); this.dr = this.drT = this.lvl = this.bT = this.cape = 0; this.ai.cut = null; this.race.on('rescue', this); }
+  rescue() { this.rx = clamp(this.x, -this.f.w * .6, this.f.w * .6); this.ry = 0; this.resc = 1.1; if (this.com) this.train = 0; this.out = false; this.prog = this.ok; this.s = mod(this.ok, this.race.track.L); this.dr = this.drT = this.lvl = this.bT = this.coast = this.cape = 0; this.ai.cut = null; this.race.on('rescue', this); }
   dash() { if (this.fe < DASH || this.bT > .25 || this.spin > 0 || this.freeze > 0 || this.train > 0 || this.done) return; this.fe -= DASH; this.boost(1.05, 1.33); this.race.on('dash5', this); }
   swap() { if (this.items.length > 1) { this.items.reverse(); this.race.on('swapi', this); } }
   hover(dt, inp) { this.steer = damp(this.steer, inp.steer * .4, 6, dt); this.rev = inp.drift || inp.driftP; }

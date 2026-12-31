@@ -1,15 +1,15 @@
 // ふうせんバトル：広い空の闘技場を自由に飛び、アイテムを当て合う
-import * as THREE from '../lib/three.module.min.js?v=1.9.1';
-import { FXU, clamp, damp, smooth, lerp } from './track.js?v=1.9.1';
-import { scenery, merge } from './scenery.js?v=1.9.1';
-import { toon, TOON } from './model.js?v=1.9.1';
-import { Q, det, seg } from './quality.js?v=1.9.1';
-import { Fx, K } from './fx.js?v=1.9.1';
-import { Race, boxObj, ringG, ringObj, cloudObj, millObj, featherIM } from './race.js?v=1.9.1';
-import { Racer, DASH, DR, DRB, SCALE } from './racer.js?v=1.9.1';
-import { BItems, AIM } from './bitems.js?v=1.9.1';
-import { marshmallow } from './lands.js?v=1.9.1';
-import { rim, shell, at, MID } from './arenas.js?v=1.9.1';
+import * as THREE from '../lib/three.module.min.js?v=1.9.2';
+import { FXU, clamp, damp, smooth, lerp } from './track.js?v=1.9.2';
+import { scenery, merge } from './scenery.js?v=1.9.2';
+import { toon, TOON } from './model.js?v=1.9.2';
+import { Q, det, seg } from './quality.js?v=1.9.2';
+import { Fx, K } from './fx.js?v=1.9.2';
+import { Race, boxObj, ringG, ringObj, cloudObj, millObj, featherIM } from './race.js?v=1.9.2';
+import { Racer, DASH, DR, DRB, SCALE } from './racer.js?v=1.9.2';
+import { BItems, AIM } from './bitems.js?v=1.9.2';
+import { marshmallow } from './lands.js?v=1.9.2';
+import { rim, shell, at, MID } from './arenas.js?v=1.9.2';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), M4 = new THREE.Matrix4(), v1 = V(), v2 = V(), v3 = V(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), ONE = V(1, 1, 1);
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), SPD = .82; // 闘技場では、少しゆっくり・小回りに
 export const BALLOONS = 3, LOSE = 2, TIMES = [120, 180, 300];

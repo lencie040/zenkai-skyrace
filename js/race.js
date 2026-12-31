@@ -1,20 +1,20 @@
 // レース1回ぶんの進行：コースの仕掛け、当たり判定、カメラ
-import * as THREE from '../lib/three.module.min.js?v=1.9.1';
-import { Track, buildTrackMesh, FXU, clamp, lerp, damp, mod, smooth } from './track.js?v=1.9.1';
-import { scenery, merge } from './scenery.js?v=1.9.1';
-import { toon, TOON, CharModel, loadChar, charLod } from './model.js?v=1.9.1';
-import { Q, seg, det } from './quality.js?v=1.9.1';
-import { Fx, SpeedLines, K, matAdd } from './fx.js?v=1.9.1';
-import { Racer, CLASSES, CPUS, DRCOL, SCALE, BASE } from './racer.js?v=1.9.1';
-import { Items, makeTrain } from './items.js?v=1.9.1';
-import { Recorder, Ghost } from './ghost.js?v=1.9.1';
-import { LANDS, marshmallow, chocoFall, pendulum, iceRing, PEND, PENDR, ICER } from './lands.js?v=1.9.1';
-import { gimmicks2 } from './lands2.js?v=1.9.1';
-import { gimmicks3 } from './lands3.js?v=1.9.1';
-import { gimmicks4 } from './lands4.js?v=1.9.1';
-import { gimmicks5 } from './lands5.js?v=1.9.1';
-import { gimmicks6 } from './lands6.js?v=1.9.1';
-import { gimmicks7 } from './lands7.js?v=1.9.1';
+import * as THREE from '../lib/three.module.min.js?v=1.9.2';
+import { Track, buildTrackMesh, FXU, clamp, lerp, damp, mod, smooth } from './track.js?v=1.9.2';
+import { scenery, merge } from './scenery.js?v=1.9.2';
+import { toon, TOON, CharModel, loadChar, charLod } from './model.js?v=1.9.2';
+import { Q, seg, det } from './quality.js?v=1.9.2';
+import { Fx, SpeedLines, K, matAdd } from './fx.js?v=1.9.2';
+import { Racer, CLASSES, CPUS, DRCOL, SCALE, BASE } from './racer.js?v=1.9.2';
+import { Items, makeTrain } from './items.js?v=1.9.2';
+import { Recorder, Ghost } from './ghost.js?v=1.9.2';
+import { LANDS, marshmallow, chocoFall, pendulum, iceRing, PEND, PENDR, ICER } from './lands.js?v=1.9.2';
+import { gimmicks2 } from './lands2.js?v=1.9.2';
+import { gimmicks3 } from './lands3.js?v=1.9.2';
+import { gimmicks4 } from './lands4.js?v=1.9.2';
+import { gimmicks5 } from './lands5.js?v=1.9.2';
+import { gimmicks6 } from './lands6.js?v=1.9.2';
+import { gimmicks7 } from './lands7.js?v=1.9.2';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M4 = new THREE.Matrix4(), v1 = V(), v2 = V(), v3 = V(), qr = new THREE.Quaternion(), qy = new THREE.Quaternion(), AY = V(0, 1, 0), AZ = V(0, 0, 1);
 const FMAX = 260, FP = 5.2;
 
@@ -131,7 +131,7 @@ export class Race {
     if (!r.done) for (const o of this.feathers) { if (o.off > 0 || o.life <= 0) continue; const g = Math.abs(tr.gap(o.s, mid)), R = r.mag > 0 ? 11 : 2.6; if (g > mv + (r.mag > 0 ? 9 : 1.4) || Math.hypot(r.x - o.x, r.y - o.y) > R + big) continue; o.off = 7; if (!o.perm) o.life = 0; if (r.fe < 10) r.fe++; r.v += 1.2; if (r.human) { this.fx.burst(o.p, { n: 5, color: 0xffe88a, speed: 7, size: 1, life: .4, k: K.star }); this.on('feather', r); } }
     for (const [a, b, x, y, R] of this.def.wind) { const s = r.s / tr.L; if (s > a && s < b && Math.hypot(r.x - x * r.f.w, r.y - y * r.f.h) < R) { if (r.wind <= 0) this.on('wind', r); r.wind = .25; } }
     
-    for (const o of this.solids) { if (o.own === r || !near(o, o.r + 1)) continue; const dx = r.x - o.x, dy = o.tall ? 0 : r.y - o.y, dz = tr.gap(r.s, o.s), d = Math.hypot(dx, dy, dz) || 1, rr = o.r + 1.1 + big * .5; if (d > rr) continue; if (r.safe && r.inv <= 0) { if (o.bump !== this.time) this.fx.burst(r.p, { n: 6, color: 0xffffff, speed: 14, size: 1.4, life: .4 }); continue; } const s = Math.hypot(dx, dy) || 1, pu = rr - Math.hypot(dx, dy); r.x += dx / s * pu * .5; r.y += dy / s * pu * .5; r.p.addScaledVector(r.f.r, dx / s * pu * .5).addScaledVector(r.f.u, dy / s * pu * .5); r.kx += dx / s * 20; r.ky += dy / s * 16; if (this.time - (r.bumpT || -9) > .5) { r.bumpT = this.time; const h = Math.abs(dx) + Math.abs(dy) < o.r * .75; r.v *= h ? .42 : .74; r.dr = 0; this.on('bump', r, h); this.fx.burst(r.p, { n: 12, color: [0xffffff, 0xd8c8b0], speed: 15, size: 1.2, life: .5 }); } }
+    for (const o of this.solids) { if (o.own === r || !near(o, o.r + 1)) continue; const dx = r.x - o.x, dy = o.tall ? 0 : r.y - o.y, dz = tr.gap(r.s, o.s), d = Math.hypot(dx, dy, dz) || 1, rr = o.r + 1.1 + big * .5; if (d > rr) continue; if (r.safe && r.inv <= 0) { if (o.bump !== this.time) this.fx.burst(r.p, { n: 6, color: 0xffffff, speed: 14, size: 1.4, life: .4 }); continue; } const s = Math.hypot(dx, dy) || 1, pu = rr - Math.hypot(dx, dy); r.x += dx / s * pu * .5; r.y += dy / s * pu * .5; r.p.addScaledVector(r.f.r, dx / s * pu * .5).addScaledVector(r.f.u, dy / s * pu * .5); r.kx += dx / s * 20; r.ky += dy / s * 16; if (this.time - (r.bumpT || -9) > .5) { r.bumpT = this.time; const h = Math.abs(dx) + Math.abs(dy) < o.r * .75; r.v *= r.impactSpeed(h ? .42 : .74, !!o.own); r.dr = 0; this.on('bump', r, h); this.fx.burst(r.p, { n: 12, color: [0xffffff, 0xd8c8b0], speed: 15, size: 1.2, life: .5 }); } }
     for (const o of this.clouds) if (near(o, o.r) && Math.hypot(r.x - o.x, r.y - o.y) < o.r + big && Math.abs(tr.gap(r.s, o.s)) < o.r + mv) { if (r.hit(null)) this.fx.bolt(o.obj.position, r.p, 0xffe04a, .3); }
     for (const o of this.rotors) { const g0 = tr.gap(r.s - ds, o.s), g1 = tr.gap(r.s, o.s); if (!(g0 < 0 && g1 >= 0 && ds > 0 && ds < 20)) continue; const d = Math.hypot(r.x, r.y), an = Math.atan2(r.y, r.x); let h = d < o.hub + .7; if (d < o.len) for (let i = 0; i < o.n; i++) { const a = an - (o.rot.rotation.z + i / o.n * 6.2832), c = Math.cos(a) * d, q = Math.abs(Math.sin(a) * d); if (c > 0 && q < o.hw + .8) h = true; }
       if (h && !(r.safe)) { if (r.hit(null)) this.shake(r.s, .5); this.sound('clank', r.s); } else if (o.mill && !h) { r.boost(1, 1.33); this.on('gust', r); this.fx.ring(r.p, r.f.t, 0xc8fff0, 2, 9, .45); } }
@@ -143,14 +143,41 @@ export class Race {
     const g1 = this.track.gap(r.s, o.s), g0 = g1 - ds; if (Math.abs(g1) > 14 + mv) return; const cross = g0 < 0 && g1 >= 0 && ds > 0 && ds < 20, dx = r.x - o.x, dy = r.y - o.y, d = Math.hypot(dx, dy);
     if (o.hit) return o.hit(r, { g0, g1, cross, mv, big, dt });
     if (o.type === 'mallow') { if (Math.abs(g1) < 3 + mv && d < o.r + 1 + big && this.time - (r.mwT || -9) > .7) { r.mwT = this.time; o.sq = 1; const q = d || 1; r.kx += dx / q * 15; r.ky += dy / q * 12; r.boost(.9, 1.34); this.fx.burst(r.p, { n: 14, color: [0xffffff, 0xff9ec8, 0xa8e4f5], speed: 15, size: 1.5, life: .5 }); this.on('mallow', r); } }
-    else if (o.type === 'choco') { if (cross && Math.abs(dx) < o.r + .6) { this.fx.burst(r.p, { n: 18, color: [0x6d3c22, 0x8a5030], speed: 16, size: 1.7, life: .6 }); if (!(r.bT > 0 || r.cape > 0 || r.safe && r.inv <= 0 || r.done)) { r.slow = 1.5; r.slowK = .62; r.dr = 0; this.on('choco', r); } } }
+    else if (o.type === 'choco') { if (cross && Math.abs(dx) < o.r + .6) { this.fx.burst(r.p, { n: 18, color: [0x6d3c22, 0x8a5030], speed: 16, size: 1.7, life: .6 }); if (!(r.bT > 0 || r.cape > 0 || r.safe && r.inv <= 0 || r.done)) { r.slow = 1.5; r.slowK = r.impactSpeed(.62); r.dr = 0; this.on('choco', r); } } }
     else if (o.type === 'pend') { if (Math.hypot(d, g1) < PENDR + 1 + mv * .3 && !r.safe) { if (r.hit(null)) { r.kx += (Math.sign(dx) || 1) * 24; this.shake(r.s, .6); this.fx.burst(r.p, { n: 20, color: [0xff9a3a, 0xffe08a], speed: 20, size: 1.8, life: .6 }); } this.sound('clank', r.s); r.pdO = o; r.pdT = this.time; } else if (g0 < 5 && g1 >= 5 && !(r.pdO === o && this.time - r.pdT < 2) && r.spin <= 0 && r.pdN < PENDR + 5) { r.boost(1, 1.33); this.on('skim', r); this.fx.ring(r.p, r.f.t, 0xffb45a, 2, 9, .45); } if (Math.abs(g1) < 5) r.pdN = Math.min(g0 < -5 ? 99 : r.pdN ?? 99, d); else if (g1 >= 5 || g1 < -5) r.pdN = 99; }
     else if (cross) { const [a, b] = ICER; if (d < a - .1) { r.boost(1.1, 1.35); this.on('hoop', r); this.fx.ring(o.obj.position, r.f.t, 0xbff4ff, 4, 11, .45); } else if (d < b + big && !r.safe) { if (r.hit(null, { t: .6, v: .62 })) { this.shake(r.s, .5); this.fx.burst(r.p, { n: 22, color: [0xffffff, 0xa8e4ff], speed: 20, size: 1.7, life: .6 }); } this.sound('clank', r.s); } }
   }
   collide() { // 走者どうしのぶつかり合い
-    const A = this.racers, tr = this.track; for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const a = A[i], b = A[j]; if (a.remote && b.remote || a.ghost > 0 || b.ghost > 0 || a.rew > 0 || b.rew > 0) continue; const g = tr.gap(a.s, b.s); if (Math.abs(g) > 12) continue; const ra = a.mochi > 0 ? 4.4 : a.train > 0 ? a.com ? 4 : 5 : 1.25, rb = b.mochi > 0 ? 4.4 : b.train > 0 ? b.com ? 4 : 5 : 1.25, dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy, g); if (d > ra + rb) continue;
+    const A = this.racers, tr = this.track;
+    for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
+      const a = A[i], b = A[j];
+      if (a.remote && b.remote) continue;
+      const g = tr.gap(a.s, b.s);
+      if (Math.abs(g) > 12 || a.ghost > 0 || b.ghost > 0 || a.rew > 0 || b.rew > 0) { a.contacts.delete(b); continue; }
+      const ra = a.mochi > 0 ? 4.4 : a.train > 0 ? a.com ? 4 : 5 : 1.25;
+      const rb = b.mochi > 0 ? 4.4 : b.train > 0 ? b.com ? 4 : 5 : 1.25;
+      const dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy, g);
+      if (d > ra + rb) { a.contacts.delete(b); continue; }
       const P = r => r.star > 0 || r.mochi > 0 || r.train > 0 || r.bolt > 0; if (P(a) !== P(b)) { const [w, l] = P(a) ? [a, b] : [b, a]; if (l.hit(w)) { l.kx += (Math.sign(l.x - w.x) || 1) * 30; this.fx.burst(l.p, { n: 20, color: [w.ch.col, 0xffffff], speed: 24, size: 1.8, life: .6, k: K.star }); } continue; }
-      const q = Math.hypot(dx, dy) || .5, nx = (dx || .1) / q, ny = dy / q, T = a.wt + b.wt, pw = 13 + Math.abs(a.v - b.v) * .25, ka = b.wt / T * 2, kb = a.wt / T * 2, pu = (ra + rb - d) * .5; for (const [r, s, k] of [[a, 1, ka], [b, -1, kb]]) { if (r.remote) continue; r.kx += s * nx * pw * k; r.ky += s * ny * pw * k * .7; r.p.addScaledVector(r.f.r, s * nx * pu * k * .5).addScaledVector(r.f.u, s * ny * pu * k * .5); if (k > 1.2) r.v *= .97; } if ((a.human || b.human) && this.t - (this.kn || 0) > .25) { this.kn = this.t; this.on('knock', a.human ? a : b); this.fx.burst(a.p.clone().lerp(b.p, .5), { n: 8, color: 0xffffff, speed: 12, size: 1, life: .35, k: K.star }); } }
+      // 同じ接触が何フレーム続いても、衝撃と減速は最初の1回だけ。
+      if (a.contacts.has(b)) continue;
+      a.contacts.add(b);
+      const q = Math.hypot(dx, dy), nx = q ? dx / q : 1, ny = q ? dy / q : 0;
+      const power = 22 + Math.min(12, Math.abs(a.v - b.v) * .35);
+      const overlap = (ra + rb - d) * .5;
+      for (const [r, other, sign] of [[a, b, 1], [b, a, -1]]) {
+        if (r.remote) continue;
+        // 重さの差が最大なら、軽い側は2.5倍、重い側は0.4倍の力を受ける。
+        const diff = other.weightK - r.weightK;
+        const push = sign * power * (1 + diff * (diff > 0 ? 1.5 : .6));
+        r.kx += nx * push;
+        r.ky += ny * push * .7;
+        const shift = sign * overlap * (1 + .6 * diff);
+        r.p.addScaledVector(r.f.r, nx * shift).addScaledVector(r.f.u, ny * shift);
+        if (other.wt > 1.5 * r.wt) r.v *= .97;
+      }
+      if ((a.human || b.human) && this.t - (this.kn || 0) > .25) { this.kn = this.t; this.on('knock', a.human ? a : b); this.fx.burst(a.p.clone().lerp(b.p, .5), { n: 8, color: 0xffffff, speed: 12, size: 1, life: .35, k: K.star }); }
+    }
   }
   slip(dt) { for (const r of this.racers) { if (r.remote || r.done || r.spin > 0) { r.slip = 0; continue; } let ok = false; for (const o of this.racers) { if (o === r) continue; const g = this.track.gap(o.s, r.s); if (g > 4 && g < 32 && Math.hypot(o.x - r.x, o.y - r.y) < 4.1 && o.v > r.top * .6) ok = true; } r.slip = ok && r.bT <= 0 ? r.slip + dt : Math.max(0, r.slip - dt * 2.5); if (r.slip > 1.05) { r.slip = 0; r.boost(.85, 1.28); this.on('slip', r); } } }
   standings() { return this.racers.map(r => { if (!r.done) r.est = this.time + Math.max(0, this.laps * this.track.L - r.prog) / (r.top * 1.02); return r; }).sort((a, b) => (a.done ? a.time : a.est) - (b.done ? b.time : b.est)); }

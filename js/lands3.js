@@ -1,11 +1,11 @@
 // 月見の里・星刻の大時計・天光の聖宮（ほしの杯）の景色と、その3コースだけのしかけ
-import * as THREE from '../lib/three.module.min.js?v=1.9.1';
-import { toon } from './model.js?v=1.9.1';
-import { FXU, mod, lerp } from './track.js?v=1.9.1';
-import { matAdd } from './fx.js?v=1.9.1';
-import { merge, M, rock } from './scenery.js?v=1.9.1';
-import { put, cyl, cone, box, ball, tree, gear } from './decor.js?v=1.9.1';
-import { Q, seg } from './quality.js?v=1.9.1';
+import * as THREE from '../lib/three.module.min.js?v=1.9.2';
+import { toon } from './model.js?v=1.9.2';
+import { FXU, mod, lerp } from './track.js?v=1.9.2';
+import { matAdd } from './fx.js?v=1.9.2';
+import { merge, M, rock } from './scenery.js?v=1.9.2';
+import { put, cyl, cone, box, ball, tree, gear } from './decor.js?v=1.9.2';
+import { Q, seg } from './quality.js?v=1.9.2';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, OUT = '\n#include <colorspace_fragment>\n';
 export const ring = (n, r, f, a0 = 0) => Array.from({ length: n }, (_, i) => { const a = a0 + i / n * TAU; return f(Math.cos(a) * r, Math.sin(a) * r, a, i); }).flat();
 export const blob = (r, c, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) => [new THREE.IcosahedronGeometry(r, (Q.res > 2 ? 2 : 1) - (r < 1)), c, M(x, y, z, sx, sy, sz)];
@@ -156,7 +156,7 @@ export function gimmicks3(R, def, mover) {
     g.add(new THREE.Mesh(merge([box(w * 2 + 7, 1, 1.4, GOLD, 0, h + 3.4, 0), ...[-1, 1].flatMap(q => [cyl(1, 1.2, h * 2 + 10, '#dce8ff', q * (w + 3), 0, 0, 10), ball(1.5, GOLD, q * (w + 3), h + 5.6, 0)]), ...put(gear(3, .8, 12, '#ffb83a'), 0, h + 5, 0), ...[-1, 0, 1].map(q => cyl(.16, .16, h - RG + 3.4, GOLD, q * X, (h + RG + 3.4) / 2, 0, 6))]), toon({ vc: true, ramp: 'rock', rim: .4 })));
     const o = mover({ type: 'gate', s: s * L, r: RG, x: 0, y: 0, on: -1, xy: t => [(idx(t) - 1) * X, 0] }, g);
     o.step = t => { const i = idx(t), q = mod(t / GP + ph * 4, 1), nx = idx(t + GP); if (i !== o.on) { if (o.on >= 0) R.sound('tick', o.s); o.on = i; } D.forEach((d, j) => { const k = j === i ? 1 : j === nx && q > .6 ? .35 + .35 * Math.sin(q * 60) : 0; d.pl.material.uniforms.k.value = k; d.fr.emissiveIntensity = k * .85; d.fr.color.setRGB(lerp(.62, 1, k), lerp(.72, .8, k), lerp(1, .25, k)); d.hd.rotation.z = j === i ? -t * 7 : -t * .5; d.d.scale.setScalar(j === i ? 1 + .06 * Math.max(0, 1 - q * 4) : 1); }); };
-    o.hit = (r, c) => { if (!c.cross || r.done) return; const j = Math.round(r.x / X); if (Math.abs(j) > 1 || Math.hypot(r.x - j * X, r.y) > RG + .4 + c.big) return; if (j + 1 === o.on) { r.boost(1.1, 1.36); R.fx.ring(r.p, r.f.t, 0xffd34d, 3, 10, .45); R.fx.burst(r.p, { n: 12, color: [0xffd34d, 0xffffff], speed: 16, size: 1.4, life: .5 }); R.on('gate', r); } else if (!(r.bT > 0 || r.cape > 0 || r.safe && r.inv <= 0)) { r.slow = 1.1; r.slowK = .6; r.dr = 0; R.fx.ring(r.p, r.f.t, 0x5a8af0, 7, 2, .5); R.on('late', r); } };
+    o.hit = (r, c) => { if (!c.cross || r.done) return; const j = Math.round(r.x / X); if (Math.abs(j) > 1 || Math.hypot(r.x - j * X, r.y) > RG + .4 + c.big) return; if (j + 1 === o.on) { r.boost(1.1, 1.36); R.fx.ring(r.p, r.f.t, 0xffd34d, 3, 10, .45); R.fx.burst(r.p, { n: 12, color: [0xffd34d, 0xffffff], speed: 16, size: 1.4, life: .5 }); R.on('gate', r); } else if (!(r.bT > 0 || r.cape > 0 || r.safe && r.inv <= 0)) { r.slow = 1.1; r.slowK = r.impactSpeed(.6); r.dr = 0; R.fx.ring(r.p, r.f.t, 0x5a8af0, 7, 2, .5); R.on('late', r); } };
   });
   (def.walls || []).forEach(([s, ax, ay, spd, ph]) => { // さばきの光：道をふさぐ光の壁。動く穴だけが通れる
     tr.at(s * L, f); const w = f.w + 3, h = f.h + 3, g = new THREE.Group(), u = { uH: { value: new THREE.Vector2() } }, pl = new THREE.Mesh(new THREE.PlaneGeometry(w * 2, h * 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...FXU, ...u }, vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 v; uniform float uT; uniform vec2 uH; void main(){ float d=length(v-uH)-${HR.toFixed(1)}; if(d<0.) discard; float a=.42+.5*smoothstep(.36,.5,abs(fract(v.x*.42)-.5))+.3*smoothstep(.42,.5,abs(fract(v.y*.3-uT*1.3)-.5)); float e=exp(-d*.7); vec3 c=mix(vec3(1.,.06,.3),vec3(1.,.75,.8),smoothstep(.36,.5,abs(fract(v.x*.42)-.5))*.7); gl_FragColor=vec4(mix(c,vec3(1.,.3,.45),e),clamp(a,0.,.86));` + OUT + '}' })); pl.renderOrder = 3;

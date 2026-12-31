@@ -1,7 +1,7 @@
 // バトルの闘技場。位置は [真ん中から見た角度(度), 真ん中からの距離, 高さ]。R=広さ（半径）、H=高さ（真ん中から上下に）
-import * as THREE from '../lib/three.module.min.js?v=1.9.1';
-import { Track, FXU } from './track.js?v=1.9.1';
-import { STAGES } from './stages.js?v=1.9.1';
+import * as THREE from '../lib/three.module.min.js?v=1.9.2';
+import { Track, FXU } from './track.js?v=1.9.2';
+import { STAGES } from './stages.js?v=1.9.2';
 const st = id => STAGES.find(s => s.id === id), ring = (n, a0, r, y, dy = 0) => Array.from({ length: n }, (_, i) => [a0 + i * 360 / n, r, i % 2 ? y + dy : y]);
 export const MID = 70; // 闘技場の真ん中の高さ
 export const ARENAS = [

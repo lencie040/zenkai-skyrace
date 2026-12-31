@@ -1,18 +1,18 @@
 import {submit, settings as skySettings, record as skyRecord} from './sky-link.mjs?v=1.9.0';
 // 画面：タイトル、キャラ選択、コース選択、読み込み、一時停止、結果、あそびかた、設定
-import * as THREE from '../lib/three.module.min.js?v=1.9.1';
-import { CHARS, CHAR, STAT_NAMES, ITEMS, ICON } from './chars.js?v=1.9.1';
-import { STAGES, CUPS, WORLDS, cupW, stageW, stageOf, keyOf, nameR } from './stages.js?v=1.9.1';
-import { ARENAS, plan } from './arenas.js?v=1.9.1';
-import { TIMES } from './battle.js?v=1.9.1';
-import { BUNI, BW } from './bitems.js?v=1.9.1';
-import { Track } from './track.js?v=1.9.1';
-import { CLASSES, CPUS } from './racer.js?v=1.9.1';
-import { CharModel, loadChar, TOON } from './model.js?v=1.9.1';
-import { fmt, esc } from './hud.js?v=1.9.1';
-import { LEVELS } from './quality.js?v=1.9.1';
-import { getGhost, putGhost } from './ghost.js?v=1.9.1';
-import { PASS, lockOf, goalOf, cleared, isOpen, topCpu, finish, left, winCpu } from './unlock.js?v=1.9.1';
+import * as THREE from '../lib/three.module.min.js?v=1.9.2';
+import { CHARS, CHAR, STAT_NAMES, ITEMS, ICON } from './chars.js?v=1.9.2';
+import { STAGES, CUPS, WORLDS, cupW, stageW, stageOf, keyOf, nameR } from './stages.js?v=1.9.2';
+import { ARENAS, plan } from './arenas.js?v=1.9.2';
+import { TIMES } from './battle.js?v=1.9.2';
+import { BUNI, BW } from './bitems.js?v=1.9.2';
+import { Track } from './track.js?v=1.9.2';
+import { CLASSES, CPUS } from './racer.js?v=1.9.2';
+import { CharModel, loadChar, TOON } from './model.js?v=1.9.2';
+import { fmt, esc } from './hud.js?v=1.9.2';
+import { LEVELS } from './quality.js?v=1.9.2';
+import { getGhost, putGhost } from './ghost.js?v=1.9.2';
+import { PASS, lockOf, goalOf, cleared, isOpen, topCpu, finish, left, winCpu } from './unlock.js?v=1.9.2';
 const $ = s => document.querySelector(s), ui = $('#ui'), PTS = [15, 12, 10, 8, 6, 4, 2, 1], V = (x, y, z) => new THREE.Vector3(x, y, z);
 const S = b => `<svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${b}</svg>`;
 const IC = {
@@ -142,7 +142,7 @@ export const menuUI = {
   // ---- あそびかた ----
   how(tab = 0) {
     const K = [['曲がる', '← →　A D', 'スティック・十字キー', '左がわに指を置いて左右'], ['上がる・下がる', '↑ ↓　W S', 'スティック・十字キー', '左がわに指を置いて上下'], ['ドリフト・トリック', 'Space　Shift', 'A　R2', 'ドリフト（右がわの空いた所でもよい）'], ['アイテムを使う', 'E　Z　Enter', 'B　X　L2', '右下のアイテムの絵'], ['羽ばたきダッシュ', 'F　V', 'R1', 'ダッシュ（羽5枚で出る）'], ['アイテムの入れ替え', 'R　X', 'L1', '次のアイテムの絵'], ['後ろを見る', 'Q　C', 'Y', '後ろ'], ['一時停止', 'Esc　P', 'Start', 'Ⅱ']];
-    const D = [['ドリフトターボ', '曲がりながらドリフトを押し続け、離すと加速。青、橙、紫の順に長くなる。'], ['ロケットスタート', 'カウントが「1」のあいだにドリフトを押したままにする。早すぎると失敗。'], ['トリック', 'ピンクの輪をくぐった瞬間にドリフトを押す。'], ['スリップストリーム', '前の相手の真後ろにつき続けると、風よけで加速する。'], ['羽', '集めるほど最高速が上がり、10枚で最大。5枚使って羽ばたきダッシュもできる。'], ['近道', '緑の矢印と「近道」の門が目印。中では加速していないと失速する。加速アイテムや羽ばたきダッシュで突っ切ろう。']];
+    const D = [['ドリフトターボ', '曲がりながらドリフトを押し続け、離すと加速。青、橙、紫の順に長くなる。'], ['ロケットスタート', 'カウントが「1」のあいだにドリフトを押したままにする。早すぎると失敗。'], ['トリック', 'ピンクの輪をくぐった瞬間にドリフトを押す。'], ['スリップストリーム', '前の相手の真後ろにつき続けると、風よけで加速する。'], ['羽', '集めるほど最高速が上がり、10枚で最大。5枚使って羽ばたきダッシュもできる。'], ['近道', '緑の矢印と「近道」の門が目印。中では加速していないと失速する。加速アイテムや羽ばたきダッシュで突っ切ろう。'], ['重さと押し合い', '重いほど相手を強く押し出せる。軽いキャラは、上下にかわして輪をねらおう。'], ['重さと速さ', '重いほどダッシュ後の勢いが長持ち。障害物や攻撃に当たっても、速さが落ちにくい。']];
     const B = [`<p>前へは自動で飛びます。上下左右に動いて、風の道のなかを、決まった数だけ周回しよう。</p><table class="ky"><thead><tr><th></th><th>キーボード</th><th>ゲームパッド</th><th>タッチ</th></tr></thead><tbody>${K.map(r => `<tr><th>${r[0]}</th>${r.slice(1).map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="note">${this.touch ? 'アイテムのボタンを下へはらうと、後ろへ投げられます。' : '後ろを見ながらアイテムを使うと、後ろへ投げられます。'}${this.touch ? '' : '<br>設定の「通常レースのマウス操作」を「あり」にすると、ポインターの方へ曲がります。左ボタンでドリフト、右ボタンでアイテム、ホイールを押すと羽ばたきダッシュ、回すとアイテムの入れ替え。'}</p>`, `<div class="tc">${D.map(([a, b]) => `<div><h3>${a}</h3><p>${b}</p></div>`).join('')}</div>`, `<div class="itl">${Object.entries(ITEMS).map(([k, i]) => `<div>${ICON[k]}<span><b>${i.name}</b>${i.desc}</span></div>`).join('')}</div><p class="note">ほうき星は、8人なら5位より後ろのときに、どのキャラクターでも出ることがあります。後ろほど出やすく、上位まで上がると早めに切れます。バトルでは出ません。<br>このほかに、キャラクターごとの固有アイテムが1つあります。出やすいアイテムもキャラクターで違います。</p>`, `<div class="cg">${STAGES.map(s => `<div>${photo(s)}<span><b>${s.name}</b><em>${s.gim}</em>${s.gimText}</span></div>`).join('')}</div><p class="note">${CUPS.filter(c => c.need).map(c => `「${c.name}」の3コースは、${c.need.map(k => CUPS[k].name).join('・')}のすべてで優勝すると開きます。`).join('<br>')}<br>CPUの強さと速さごとに開き、強いCPUや速いクラスで優勝すると、それより下もまとめて開きます。</p>`, `<p>広い空を自由に飛び回り、アイテムを当て合うモードです。時間切れのときに、いちばん点の多い人が勝ち。</p><div class="tc">${[['ふうせん', '1人3つ。相手のふうせんを1つ割るごとに1点。'], ['全部割られたら', '2点を失い、ふうせん3つで復活する。途中で脱落はしない。'], ['ねらいの輪', '当てられそうな相手に、金色の輪が出る。出ているときに投げると当たりやすい。'], ['体当たり', '羽ばたきダッシュ（羽5枚）か、かぜきり羽の加速中にぶつかると割れる。'], ['後ろへ投げる', '後ろを見ながらアイテムを使うと、追ってくる相手をねらえる。'], ['ふうせんの横取り', '「かすめ風」は、近くの相手のふうせんを1つ自分のものにする。最大5つ。']].map(([a, b]) => `<div><h3>${a}</h3><p>${b}</p></div>`).join('')}</div><h3 class="hh">闘技場のしかけ</h3><div class="cg">${ARENAS.map(s => `<div>${photo(s)}<span><b>${s.name}</b><em>${s.gim}</em>${s.gimText}</span></div>`).join('')}</div>`, `<p>曲といっしょに、一本道を1回だけ飛びます。${this.touch ? '画面を指でなぞる' : 'マウスのポインターを動かす'}と、キャラクターがついてきます。</p><div class="tc">${[['輪', '音に合わせて並んでいる。くぐった数がスコア。外側の細い輪が縮んで重なったときがくぐる瞬間。'], ['金色の輪', '曲の大事なところにある。くぐると花火が上がる。'], ['動く輪', 'むずかしいほど増える。拍に合わせてとび移り、くぐる直前に止まる。'], ['赤と白のしかけ', '当たると少しのあいだ動けず、コンボも切れる。ゴールまでの時間は変わらない。'], ['進む速さ', '曲のテンポで決まる。内側と外側のどちらを飛んでも、着く時間は同じ。'], ['やり直し', this.touch ? '一時停止の「はじめから」で、すぐにやり直せる。' : 'Rキーで、すぐにやり直せる。矢印キーやゲームパッドでも飛べる。']].map(([a, b]) => `<div><h3>${a}</h3><p>${b}</p></div>`).join('')}</div><p class="note">音が遅れて聞こえるときは、設定の「音のずれ」で合わせられます。</p>`];
     this.html(`<div class="box how"><div class="bh"><h2>あそびかた</h2>${seg('tb', ['操作', '加速のコツ', 'アイテム', 'コースのしかけ', 'バトル', 'リズム'], tab)}</div><div class="scroll">${B[tab]}</div><button class="big a" data-a="b"><span>もどる</span></button></div>`, 'veil'); this.on({ b: () => this.title(), tb: b => { this.how(+b.dataset.i); this.focus(`[data-a=tb][data-i="${b.dataset.i}"]`); } }); if (!tab) this.focus('[data-a=tb]');
   },

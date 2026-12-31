@@ -1,13 +1,13 @@
 // 鍵界の大宝物庫・機界の歯車工場・劇界の大舞台（第2界「きわみの杯」）の景色と、その3コースだけのしかけ
-import * as THREE from '../lib/three.module.min.js?v=1.9.1';
-import { toon } from './model.js?v=1.9.1';
-import { FXU, mod, clamp } from './track.js?v=1.9.1';
-import { matAdd } from './fx.js?v=1.9.1';
-import { merge, M } from './scenery.js?v=1.9.1';
-import { put, cyl, cone, box, ball, gear } from './decor.js?v=1.9.1';
-import { ring } from './lands3.js?v=1.9.1';
-import { nub, cylZ, torX, face, starG } from './lands6.js?v=1.9.1';
-import { seg } from './quality.js?v=1.9.1';
+import * as THREE from '../lib/three.module.min.js?v=1.9.2';
+import { toon } from './model.js?v=1.9.2';
+import { FXU, mod, clamp } from './track.js?v=1.9.2';
+import { matAdd } from './fx.js?v=1.9.2';
+import { merge, M } from './scenery.js?v=1.9.2';
+import { put, cyl, cone, box, ball, gear } from './decor.js?v=1.9.2';
+import { ring } from './lands3.js?v=1.9.2';
+import { nub, cylZ, torX, face, starG } from './lands6.js?v=1.9.2';
+import { seg } from './quality.js?v=1.9.2';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, OUT = '\n#include <colorspace_fragment>\n', GO = 0x12d88a, NO = 0xff2a5a;
 const torZ = (r, t, c, x = 0, y = 0, z = 0, n = 26, arc = TAU) => [new THREE.TorusGeometry(r, t, 7, seg(n), arc), c, M(x, y, z)];
 const gem = (r, c, x = 0, y = 0, z = 0) => [new THREE.OctahedronGeometry(r), c, M(x, y, z, 1, 1.25, 1)];
@@ -162,7 +162,7 @@ export function gimmicks7(R, def, mover) {
     const ar = new THREE.Mesh(merge([-1, 1].flatMap(q => [0, 1].map(i => [new THREE.ShapeGeometry(new THREE.Shape([[-1, -1.6], [-.1, -1.6], [1.2, 0], [-.1, 1.6], [-1, 1.6], [.2, 0]].map(e => new THREE.Vector2(e[0] * q, e[1])))), '#fff', M(q * (W * .45 + i * 2.4), 0, 2.4 + i * .1)]))), am); am.side = THREE.DoubleSide; ar.position.y = -h * .62; g.add(frm, lk, ar, new THREE.Mesh(merge([...[-1, 1].flatMap(q => put(colm(H + 8, JADE), q * (w + 3.4), -H / 2 - 4, 0, 1))]), dm));
     const o = mover({ type: 'door', s: s * L, r: W, x: 0, y: 0, a: 0, op: -9, xy: (t, r) => !r || r.gotKey ? [0, 0] : [(Math.sign(r.x) || 1) * (W + w) / 2, 0] }, g); let lt = 0; const open = () => R.t - o.op < 1.5 && R.t >= o.op;
     o.step = t => { const has = !!R.human?.gotKey, dt = clamp(t - lt, 0, .1); lt = t; let go = open(); for (const r of R.racers || []) { const q = tr.gap(o.s, r.s), on = Math.abs(r.x) < W + .6; if (r.remote && Math.abs(q) < 3 && on && r.gotKey) { r.gotKey = false; o.op = t; } if (r.gotKey && !r.out && on && q > 0 && q < 34) go = true; } o.a += ((go ? 1 : 0) - o.a) * (1 - Math.exp(-(go ? 16 : 5) * dt)); for (const u of D) u.p.rotation.y = -u.q * -1.5 * o.a; lk.visible = o.a < .2; const near = R.human ? mod(o.s - R.human.s, L) < 220 : 0; lm.color.set(has || o.a > .3 ? GO : NO); ar.visible = !has && near && o.a < .3; ar.scale.x = 1 + .08 * Math.sin(t * 8); };
-    o.hit = (r, c) => { if (!c.cross || r.done || Math.abs(r.x) > W + .5) return; if (r.gotKey) { r.gotKey = false; o.op = R.t; r.boost(1.6, 1.42); R.sound('clank', r.s); R.fx.ring(r.p, r.f.t, 0xffd34d, 4, 15, .5); R.fx.burst(r.p, { n: 30, color: [0xffd34d, 0xffffff, 0xff4a6a, 0x3ad0ff], speed: 26, size: 2, life: .7 }); R.on('unlock', r); } else if (open()) { r.boost(.5, 1.24); R.on('peek', r); } else if (!r.safe) { r.v *= .6; r.dr = 0; r.kx += (Math.sign(r.x) || 1) * 16; R.sound('clank', r.s); R.shake(r.s, .4); R.fx.burst(r.p, { n: 14, color: [0xffd34d, 0xffffff], speed: 16, size: 1.5, life: .5 }); R.on('locked', r); } };
+    o.hit = (r, c) => { if (!c.cross || r.done || Math.abs(r.x) > W + .5) return; if (r.gotKey) { r.gotKey = false; o.op = R.t; r.boost(1.6, 1.42); R.sound('clank', r.s); R.fx.ring(r.p, r.f.t, 0xffd34d, 4, 15, .5); R.fx.burst(r.p, { n: 30, color: [0xffd34d, 0xffffff, 0xff4a6a, 0x3ad0ff], speed: 26, size: 2, life: .7 }); R.on('unlock', r); } else if (open()) { r.boost(.5, 1.24); R.on('peek', r); } else if (!r.safe) { r.v *= r.impactSpeed(.6); r.dr = 0; r.kx += (Math.sign(r.x) || 1) * 16; R.sound('clank', r.s); R.shake(r.s, .4); R.fx.burst(r.p, { n: 14, color: [0xffd34d, 0xffffff], speed: 16, size: 1.5, life: .5 }); R.on('locked', r); } };
   });
   // ---- 機界 ----
   (def.pistons || []).forEach(([s, dr, ph], n) => { // 大ピストン：横の壁からつき出してくる。白い湯気が合図
@@ -179,7 +179,7 @@ export function gimmicks7(R, def, mover) {
     const n = Math.ceil((b - a) * L / 5), p = [], q = [], ix = []; for (let i = 0; i <= n; i++) { const s = (a + (b - a) * i / n) * L; tr.at(s, f); for (const [x, e] of [[-.95, -1], [-.05, -1], [.05, 1], [.95, 1]]) { const v = tr.pos(s, x * f.w, -f.h + .1, V()); p.push(v.x, v.y, v.z); q.push(Math.abs(x) * 2 - 1, i / n * (b - a) * L, e); } } for (let i = 0; i < n; i++) for (const k of [0, 2]) { const c = i * 4 + k; ix.push(c, c + 1, c + 4, c + 1, c + 5, c + 4); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(q, 3)); g.setIndex(ix); const uS = { value: 1 }, uB = { value: 0 }, m = wide(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...FXU, uS, uB, uN: { value: (b - a) * L } }, vertexShader: 'attribute vec3 q; varying vec3 v; void main(){ v=q; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 v; uniform float uT,uS,uB,uN; void main(){ float g=step(0.,v.z*uS), d=g*2.-1.; float y=(v.y-d*uT*(d>0.?30.:14.))/12.; float k=fract(y+d*abs(v.x)*.45); float a=step(.45,k)*step(k,.8)*step(abs(v.x),.72); float e=step(.86,abs(v.x)); float ln=step(.93,fract(v.y/4.)); vec3 c=mix(vec3(1.,.16,.3),vec3(.05,.86,.5),g); vec3 o=mix(vec3(.1,.13,.2),c,.35); o=mix(o,vec3(.25,.3,.42),ln*.6); o=mix(o,mix(c,vec3(1.),.35),a); o=mix(o,c,e); o=mix(o,vec3(1.,.85,.2),uB*.6); float z=smoothstep(0.,4.,v.y)*smoothstep(0.,4.,uN-v.y); gl_FragColor=vec4(o,.9*z);' + OUT + '}' })); m.renderOrder = 2; R.scene.add(m);
     const N = Math.floor((b - a) * L / 9), grp = {}; for (let i = 0; i < N; i++) { const s = a * L + (i + .5) * 9, w = tr.at(s, f).w, o = mover({ type: 'belt', s, r: 4, x: 0, y: 0, near: i ? 14 : 70, grp, xy: t => [beltSide(t, ph) * w * .5, 0] }, new THREE.Group()); o.step = t => { if (i) return; uS.value = beltSide(t, ph); const e = mod(t / BT + ph * 2, 1); uB.value = e > .82 ? .5 + .5 * Math.sin(t * 34) : 0; };
-      o.hit = (r, c) => { if (!c.cross || r.done || Math.abs(r.x) < 1) return; if (Math.sign(r.x) === beltSide(R.t, ph)) { if (r.wind <= 0) R.on('wind', r); r.wind = .32; } else if (!r.rush) { r.slow = Math.max(r.slow, .3); r.slowK = .86; } }; }
+      o.hit = (r, c) => { if (!c.cross || r.done || Math.abs(r.x) < 1) return; if (Math.sign(r.x) === beltSide(R.t, ph)) { if (r.wind <= 0) R.on('wind', r); r.wind = .32; } else if (!r.rush) { r.slow = Math.max(r.slow, .3); r.slowK = r.impactSpeed(.86); } }; }
   });
   // ---- 劇界 ----
   (def.maku || []).forEach(([s, amp, spd, ph]) => { // 動く幕：左右にゆれるすき間をくぐると加速。幕にさわると、くるまれて遅くなる
@@ -188,7 +188,7 @@ export function gimmicks7(R, def, mover) {
     g.add(new THREE.Mesh(R.mkF ||= merge([box(E * 2 + 5, 2.4, 3.4, GOLD, 0, H / 2 + .6, 0), ...swag(E * 2 + 2, H / 2 - .4, RED, 7).map(([a, c, m]) => [a, c, M(0, 0, 1.2).multiply(m)]), ...[-1, 1].flatMap(q => [cyl(1.1, 1.3, H + 4, GOLD, q * (E + 1.4), 0, 0, 12), ball(1.9, '#fff0b0', q * (E + 1.4), H / 2 + 3.4, 0)])]), toon({ vc: true, rim: .5, emissive: '#5a3a1a', ei: .3 })));
     const o = mover({ type: 'maku', s: s * L, r: CG, x: 0, y: 0, xy: t => [Math.sin(t * spd + ph * TAU) * amp * w, 0] }, g); tr.pos(o.s, 0, 0, g.position);
     o.step = t => { for (const { q, m } of C) { m.scale.x = q < 0 ? Math.max(.5, o.x - CG + E) : -Math.max(.5, E - o.x - CG); m.position.z = .3 * Math.sin(t * 3 + q); } ed[0].position.x = o.x - CG; ed[1].position.x = o.x + CG; };
-    o.hit = (r, c) => { if (!c.cross || r.done || Math.abs(r.x) > E) return; if (Math.abs(r.x - o.x) < CG + .5) { r.boost(1, 1.35); R.fx.ring(r.p, r.f.t, 0xffcf4a, 3, 11, .45); R.on('stage', r); } else if (!(r.safe && r.inv <= 0)) { r.slow = 1.1; r.slowK = .62; r.dr = 0; r.kx += Math.sign(o.x - r.x) * 10; R.sound('bump', r.s); R.fx.burst(r.p, { n: 14, color: [0xe0304a, 0xffcf4a], speed: 14, size: 1.7, life: .5 }); R.on('wrapped', r); } };
+    o.hit = (r, c) => { if (!c.cross || r.done || Math.abs(r.x) > E) return; if (Math.abs(r.x - o.x) < CG + .5) { r.boost(1, 1.35); R.fx.ring(r.p, r.f.t, 0xffcf4a, 3, 11, .45); R.on('stage', r); } else if (!(r.safe && r.inv <= 0)) { r.slow = 1.1; r.slowK = r.impactSpeed(.62); r.dr = 0; r.kx += Math.sign(o.x - r.x) * 10; R.sound('bump', r.s); R.fx.burst(r.p, { n: 14, color: [0xe0304a, 0xffcf4a], speed: 14, size: 1.7, life: .5 }); R.on('wrapped', r); } };
   });
   (def.spots || []).forEach(([s, n, gp, ax, ay, kk, spd, ph], ci) => { // スポットライト：ゆれ動く光の中を飛びつづけると、拍手で大加速
     const grp = { n, ci }, A = R.spA ||= new THREE.TorusGeometry(SPR, .26, 6, seg(36)), B = R.spB ||= new THREE.CircleGeometry(SPR, seg(28)), cg = R.spC ||= new THREE.CylinderGeometry(1, 6.6, 64, 16, 1, true).translate(0, 32 - 9, 0);
