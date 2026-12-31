@@ -1,13 +1,13 @@
 // リズムモードの一本道：曲の強弱と音の高さから、曲がりと上り下りを決める
-import * as THREE from '../lib/three.module.min.js?v=1.11.0';
-import { Track, FXU, clamp, smooth } from './track.js?v=1.11.0';
-import { seg, Q } from './quality.js?v=1.11.0';
-import { energy, RW, RH } from './songs.js?v=1.11.0';
+import * as THREE from '../lib/three.module.min.js?v=1.12.0';
+import { Track, FXU, clamp, smooth } from './track.js?v=1.12.0';
+import { seg, Q } from './quality.js?v=1.12.0';
+import { energy, RW, RH } from './songs.js?v=1.12.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), END = '\n#include <colorspace_fragment>\n';
 export const RU = { uB: { value: 0 }, uH: { value: 0 }, uE: { value: new Float32Array(8) }, uS: { value: 0 } }; // uB=拍、uH=盛り上がり、uE=音の帯ごとの強さ、uS=自分の位置
 export const S0 = 80;
 export function songTrack(S, lead, v) {
-  const tr = Object.create(Track.prototype), L = S0 + (lead + S.end + 1.5) * v + 700, N = tr.N = Math.round(L / 2.5), ds = tr.ds = L / N, bar = S.bs * S.q * (S.bs < 12 ? 4 : S.bs < 20 ? 2 : 1), T = s => (s - S0) / v - lead; tr.L = L; tr.cuts = []; tr.def = {};
+  const tr = Object.create(Track.prototype), L = S0 + (lead + S.end + 1.5) * v + 700, N = tr.N = Math.round(L / 2.5), ds = tr.ds = L / N, bar = S.bs * S.q * (S.bs < 12 ? 4 : S.bs < 20 ? 2 : 1), T = s => (s - S0) / v - lead; tr.L = L; tr.cuts = []; tr.forks = []; tr.cur = 0; tr.brk = -1; tr.goal = L; tr.def = {};
   for (const k of ['P', 'T', 'U', 'R', 'W', 'H', 'K', 'KP']) tr[k] = [];
   // いちばん盛り上がるところに宙返り、その次にひねりを入れる（短い曲は無し）
   const rise = []; for (let t = S.end * .18; t < S.end * .72; t += bar) { const k = Math.round((t - S.t0) / bar), a = S.t0 + k * bar; rise.push([energy(S, a + bar, 8) * 1.4 - energy(S, a - bar, 8), a]); } rise.sort((a, b) => b[0] - a[0]);

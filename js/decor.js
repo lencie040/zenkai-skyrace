@@ -1,11 +1,11 @@
 // グラフィック「高」「最高」で増える飾り。コースごとの建物・生きもの・空気中の粒・遠景
-import * as THREE from '../lib/three.module.min.js?v=1.11.0';
-import { toon } from './model.js?v=1.11.0';
-import { FXU } from './track.js?v=1.11.0';
-import { matAdd } from './fx.js?v=1.11.0';
-import { rng, merge, M, rock } from './scenery.js?v=1.11.0';
-import { seg } from './quality.js?v=1.11.0';
-import { LANDS } from './lands.js?v=1.11.0';
+import * as THREE from '../lib/three.module.min.js?v=1.12.0';
+import { toon } from './model.js?v=1.12.0';
+import { FXU } from './track.js?v=1.12.0';
+import { matAdd } from './fx.js?v=1.12.0';
+import { rng, merge, M, rock } from './scenery.js?v=1.12.0';
+import { seg } from './quality.js?v=1.12.0';
+import { LANDS } from './lands.js?v=1.12.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, UP = V(0, 1, 0), I4 = new THREE.Matrix4(), OUT = '\n#include <colorspace_fragment>\n';
 export const put = (list, x, y, z, s = 1, ry = 0) => list.map(([g, c, m]) => [g, c, M(x, y, z, s, s, s, ry).multiply(m || I4)]);
 export const cyl = (r0, r1, h, c, x = 0, y = 0, z = 0, n = 12) => [new THREE.CylinderGeometry(r0, r1, h, seg(n)), c, M(x, y, z)];
@@ -42,7 +42,7 @@ export function decor(scene, def, tr, lvl, road, occ) {
   const flock = (flocks, per, c, size) => { const n = flocks * per, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .7, 0, 0, -.6, 1.6, 0, -.25, 0, 0, .7, -1.6, 0, -.25, 0, 0, -.6], 3)); const o = new Float32Array(n * 4), q = new Float32Array(n * 4); let i = 0; for (let f = 0; f < flocks; f++) { const p = site(40, 240, 5, 60, 34) || V(0, 200, 0), r = 18 + R() * 22, sp = (.16 + R() * .14) * (R() < .5 ? -1 : 1); for (let k = 0; k < per; k++, i++) { o.set([p.x, p.y + (R() - .5) * 9, p.z, r + (R() - .5) * 12], i * 4); q.set([f * 1.7 + k * .13 + R() * .1, sp, R() * 9, size * (.8 + R() * .5)], i * 4); } } g.setAttribute('o', new THREE.InstancedBufferAttribute(o, 4)); g.setAttribute('q', new THREE.InstancedBufferAttribute(q, 4)); g.instanceCount = n;
     add(new THREE.Mesh(g, shader('attribute vec4 o,q; uniform float uT; varying float v; void main(){ float a=q.x+uT*q.y, d=sign(q.y); vec3 p=position*q.w; p.y+=abs(p.x)*sin(uT*9.+q.z)*.7; v=.75+.25*abs(position.x); vec3 f=vec3(-sin(a)*d,0.,cos(a)*d), r=vec3(f.z,0.,-f.x); vec3 w=o.xyz+vec3(cos(a),0.,sin(a))*o.w+vec3(0.,sin(uT*.7+q.z)*2.,0.)+r*p.x+vec3(0.,p.y,0.)+f*p.z; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(w,1.); }', 'uniform vec3 c; varying float v; void main(){ gl_FragColor=vec4(c*v,1.);' + OUT + '}', { c: col(c) }, { side: THREE.DoubleSide, transparent: false, depthWrite: true }))); };
   // 道のわきに張る飾りひも
-  const garland = (n, len, cols, shape, m, sag, lift = 0) => { const k = Math.round(len / 2.6), im = new THREE.InstancedMesh(shape, m, n * k), c = new THREE.Color(), Q = V(), posts = [], mx = new THREE.Matrix4(); let q = 0; for (let i = 0; i < n; i++) { const s0 = (i + .5) / n * tr.L, sd = i % 2 ? 1 : -1, near = tr.cuts.some(c => Math.abs(tr.gap(s0, c.a)) < 130 || Math.abs(tr.gap(s0, c.b)) < 130); if (near) continue; for (let j = 0; j < k; j++) { const f = tr.at(s0 + j * 2.6, garland.f ||= {}), t = j / (k - 1) * 4 % 1, y = f.h * .55 + lift - sag * 4 * t * (1 - t); Q.copy(f.p).addScaledVector(f.r, sd * (f.w + 5.5)).addScaledVector(f.u, y); mx.makeBasis(f.t.clone(), f.u, f.r.clone().negate()); mx.setPosition(Q); im.setMatrixAt(q, mx); im.setColorAt(q++, c.set(cols[j % cols.length])); if (j % Math.round(k / 4) === 0) posts.push(Q.clone().addScaledVector(f.u, .6)); } } im.count = q; add(im); return posts; };
+  const garland = (n, len, cols, shape, m, sag, lift = 0) => { const k = Math.round(len / 2.6), im = new THREE.InstancedMesh(shape, m, n * k), c = new THREE.Color(), Q = V(), posts = [], mx = new THREE.Matrix4(); let q = 0; for (let i = 0; i < n; i++) { const s0 = (i + .5) / n * tr.L, sd = i % 2 ? 1 : -1, near = tr.cuts.some(c => Math.abs(tr.gap(s0, c.a)) < 130 || Math.abs(tr.gap(s0, c.b)) < 130) || tr.forks.some(F => { const e = tr.gap(s0, F.a), k = tr.gap(s0, F.b); return e > -210 && e < 90 || k > -190 && k < 10; }); if (near) continue; for (let j = 0; j < k; j++) { const f = tr.at(s0 + j * 2.6, garland.f ||= {}), t = j / (k - 1) * 4 % 1, y = f.h * .55 + lift - sag * 4 * t * (1 - t); Q.copy(f.p).addScaledVector(f.r, sd * (f.w + 5.5)).addScaledVector(f.u, y); mx.makeBasis(f.t.clone(), f.u, f.r.clone().negate()); mx.setPosition(Q); im.setMatrixAt(q, mx); im.setColorAt(q++, c.set(cols[j % cols.length])); if (j % Math.round(k / 4) === 0) posts.push(Q.clone().addScaledVector(f.u, .6)); } } im.count = q; add(im); return posts; };
   // ゆっくり漂うもの
   const drift = (geo, m, n, d0, d1, y0, y1, r, s0, s1, amp = 2.5, turn = .12) => { const im = new THREE.InstancedMesh(geo, m, n), L = []; for (let i = 0; i < n; i++) { const s = s0 + R() * (s1 - s0), p = site(d0, d1, y0, y1, r * s); if (p) L.push([p, s, R() * TAU]); } im.count = L.length; const mx = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), a = V(), b = V(); upd.push(t => { L.forEach(([p, s, f], i) => { e.set(.04 * Math.sin(t * .5 + f), f + t * turn, .04 * Math.cos(t * .6 + f)); mx.compose(a.copy(p).setY(p.y + Math.sin(t * .45 + f) * amp), q.setFromEuler(e), b.setScalar(s)); im.setMatrixAt(i, mx); }); im.instanceMatrix.needsUpdate = true; }); add(im); return L; };
   const far = (d, y, ang) => { let c = V(); for (let i = 0; i < tr.N; i += 20) c.add(tr.P[i]); c.divideScalar(Math.ceil(tr.N / 20)); return V(c.x + Math.sin(ang) * d, y, c.z + Math.cos(ang) * d); };

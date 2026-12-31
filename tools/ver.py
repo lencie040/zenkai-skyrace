@@ -9,7 +9,7 @@ root = pathlib.Path(__file__).resolve().parent.parent
 # プログラムどうしの import にも版番号を付ける（importmap は iPadOS 16.3 以前で使えず、起動しなくなるので使わない）
 for p in sorted(root.glob('js/*.js')):
     t = p.read_text('utf8')
-    u = re.sub(r"(\bfrom ')(?:three|(\.\.?/[\w./-]+?\.js))(?:\?v=[\d.]+)?'", lambda m: f"{m[1]}{m[2] or '../lib/three.module.min.js'}?v={v}'", t)
+    u = re.sub(r"(\bfrom ')(?:three|(\.\.?/[\w./-]+?\.m?js))(?:\?v=[\d.]+)?'", lambda m: f"{m[1]}{m[2] or '../lib/three.module.min.js'}?v={v}'", t)
     if u != t: p.write_text(u, 'utf8')
 f = root / 'index.html'; s = f.read_text('utf8')
 for pat, new in [

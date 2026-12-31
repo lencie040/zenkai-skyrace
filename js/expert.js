@@ -1,5 +1,6 @@
 // 全界級の操縦。通常の走者と同じ入力だけを返し、位置、速度、所持品は変更しない。
-import { clamp, mod, firePhase } from './track.js?v=1.11.0';
+import { clamp, mod, firePhase } from './track.js?v=1.12.0';
+import { forkAim, forkItems } from './forks.js?v=1.12.0';
 
 const sq = x => x * x;
 const boostItem = i => i === 'boost' || i === 'triple' || i === 'cape' || i === 'star';
@@ -15,7 +16,7 @@ function targets(r, speed, range) {
   const time = d => d / speed * clamp(1 - .5 * r.x * r.f.k, .8, 1.18);
   for (const h of R.good) {
     const d = gap(h);
-    if (d < 3 || d > range || h.off > time(d) || h.life <= time(d)) continue;
+    if (d < 3 || d > range || !tr.sees(h) || h.off > time(d) || h.life <= time(d)) continue;
     let v = 21;
     if (h.type === 'item') {
       if (r.items.length >= 2 || r.roul > 0 && time(d) < r.roul) continue;
@@ -29,12 +30,12 @@ function targets(r, speed, range) {
   }
   for (const h of R.hoops) {
     const d = gap(h);
-    if (d < 2 || d > range || d > (h.near || range)) continue;
+    if (d < 2 || d > range || d > (h.near || range) || !tr.sees(h)) continue;
     const [x, y] = h.xy(R.t + time(d), r);
     add(d, x, y, Math.min(5, h.r || 4), 37);
   }
   for (const h of R.dangers(r)) {
-    if (h.own === r || h.type === 'fire' || h.train) continue;
+    if (h.own === r || h.type === 'fire' || h.train || !tr.sees(h)) continue;
     const d = gap(h);
     if (d < 1 || d > range) continue;
     let x = h.x;
@@ -43,14 +44,14 @@ function targets(r, speed, range) {
   }
   for (const h of R.fires) {
     const d = gap(h);
-    if (d < 1 || d > range) continue;
+    if (d < 1 || d > range || !tr.sees(h)) continue;
     const phase = firePhase(R.t + time(d), h.ph);
     if (phase > 1.33 && phase < 2.82) add(d, h.x, 0, h.r + 2.8, -58, false, true);
     else if (phase >= 2.82 && phase < 4) add(d, h.x, 0, 5, 21, false, true);
   }
   for (const o of R.rotors) {
     const d = gap(o);
-    if (d < 2 || d > range) continue;
+    if (d < 2 || d > range || !tr.sees(o)) continue;
     const step = 2 * Math.PI / o.n, angle = o.rot.rotation.z + o.spd * time(d);
     for (let j = 0; j < o.n; j++) {
       const a = angle + (j + .5) * step;
@@ -68,13 +69,13 @@ function targets(r, speed, range) {
   for (const [start, end, x, y, radius] of R.def.wind) {
     for (let d = 24; d < range; d += 40) {
       const q = mod(r.s + d, tr.L) / tr.L;
-      if (q > start && q < end) add(d, r.f.w * x, r.f.h * y, radius, 8);
+      if (q > start && q < end && !tr.cur) add(d, r.f.w * x, r.f.h * y, radius, 8);
     }
   }
   // 風よけの成立直前には、相手を抜くより少し後ろに残るラインを重視する。
   for (const o of R.racers) {
     const d = o.prog - r.prog;
-    if (o === r || o.out || o.done || d < 3 || d > 65) continue;
+    if (o === r || o.out || o.done || o.br !== r.br || d < 3 || d > 65) continue;
     if (o.star > 0 || o.train > 0 || o.mochi > 0 || o.bolt > 0) add(d, o.x, o.y, 6, -45);
     else if (!o.safe && (r.star > 0 || r.mochi > 0 || r.bolt > 0)) add(d, o.x, o.y, 3, 12);
     else if (d < 30 && r.bT <= 0 && o.v > r.top * .8 && Math.abs(o.v - r.v) < 15)
@@ -97,9 +98,9 @@ function plan(r, a) {
       const p = Math.abs(e.value) / (1 + .03 * Math.abs(e.d - center));
       if (p > priority) { priority = p; d = e.d; }
     }
-    const i = Math.round((r.s + d) / tr.ds) % tr.N, w = tr.W[i] * .89, h = tr.H[i] * .81;
-    const step = Math.round(span * .33 / tr.ds), l = mod(i - step, tr.N), u = (i + step) % tr.N;
-    const k = (tr.K[l] + tr.K[i] + tr.K[u]) / 3, kp = (tr.KP[l] + tr.KP[i] + tr.KP[u]) / 3;
+    const [A, i] = tr.cell(r.s + d), w = A.W[i] * .89, h = A.H[i] * .81;
+    const [B, l] = tr.cell(r.s + d - span * .33), [D, u] = tr.cell(r.s + d + span * .33);
+    const k = (B.K[l] + A.K[i] + D.K[u]) / 3, kp = (B.KP[l] + A.KP[i] + D.KP[u]) / 3;
     const nodes = [];
     function node(tx, ty) {
       const x = clamp(tx, -w, w), y = clamp(ty, -h, h);
@@ -148,7 +149,7 @@ function plan(r, a) {
 
 // 2枠を同時に評価。入れ替えと使用は走者の通常の入力処理に任せる。
 function useRaceItems(r, inp, nextCut, dt) {
-  const R = r.race, finish = R.track.L * R.laps - r.prog;
+  const R = r.race, finish = R.goal - r.prog;
   if (r.roul > 0) inp.itemP = r.roul < 1.1 + dt;
   if (r.spin > 0 || r.freeze > 0 || r.train > 0) return;
   const threat = r.missT > 0 && (r.missG == null || r.missG < 58);
@@ -220,13 +221,13 @@ export function raceInput(r, dt, inp, C) {
     if (r.roul > 0) { inp.itemP = r.roul < 1.1 + dt; inp.swapP = false; }
     return;
   }
-  if (a.t <= 0 || a.target == null || a.target <= r.prog) plan(r, a);
+  if (a.t <= 0 || a.target == null || a.target <= r.prog) { plan(r, a); if (tr.forks.length && !r.br && forkAim(r, a)) a.target = Math.min(a.target, r.prog + 45); }
   // 入力から実際に機首が回るまでの遅れと、次のカーブの曲率を補う。
   const v = Math.max(30, r.v), g = a.target - r.prog;
-  const idx = d => Math.round((r.s + d) / tr.ds) % tr.N;
-  const k = (r.f.k + 2 * tr.K[idx(v * .10)] + tr.K[idx(v * .21)]) * .25;
-  const kp = tr.KP[idx(v * .15)];
-  const curve = (tr.K[idx(16)] + tr.K[idx(37)] + tr.K[idx(58)]) / 3;
+  const val = (n, d) => { const [A, i] = tr.cell(r.s + d); return A[n][i]; };
+  const k = (r.f.k + 2 * val('K', v * .10) + val('K', v * .21)) * .25;
+  const kp = val('KP', v * .15);
+  const curve = (val('K', 16) + val('K', 37) + val('K', 58)) / 3;
   const auth = r.hnd * (1.06 - .1 * Math.min(1.4, v / r.top)) * (r.bolt > 0 ? 1.35 : 1) * (r.cape > 0 ? 1.22 : 1);
   const bend = k * v / (auth * clamp(1 - r.x * k - r.y * kp, .62, 1.36));
   const desired = clamp((a.tx - r.x - .18 * r.kx) / clamp(g * .72, v * .205, v * .40), -.66, .66);
@@ -236,7 +237,7 @@ export function raceInput(r, dt, inp, C) {
   const holding = r.dr * curve > .0016 && over < .22 || r.dr * turn > .5;
   const charge = r.dr && !r.lvl && r.drT > .22 && over < .33 && r.dr * r.x < r.f.w * .86;
   if (r.dr) {
-    inp.drift = (holding || charge) && !(r.lvl && (r.lvl === 3 || R.laps * tr.L - r.prog < v * 1.5));
+    inp.drift = (holding || charge) && !(r.lvl && (r.lvl === 3 || R.goal - r.prog < v * 1.5));
   } else {
     inp.drift = R.time >= (a.drN || 0) && Math.abs(turn) > .33 &&
       Math.sign(turn) * curve > .0035 && r.trick <= 0 && r.trickW <= 0;
@@ -247,7 +248,7 @@ export function raceInput(r, dt, inp, C) {
   const pitch = (a.ty - r.y - .17 * r.ky) / Math.max(v * .15, g * .54);
   inp.pitch = clamp((pitch - r.th * .43 + kp * v * .19) / .6, -1, 1);
   if (r.trickW > 0 && (r.bT < .17 || r.trickW < .1)) inp.driftP = true;
-  useRaceItems(r, inp, nextCut, dt);
+  if (!forkItems(r, inp, C)) useRaceItems(r, inp, nextCut, dt);
 }
 
 // バトルでは、曲がり切れる距離にある宝玉と、追いつける相手を比較する。

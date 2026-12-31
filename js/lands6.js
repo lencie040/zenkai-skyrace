@@ -1,12 +1,12 @@
 // 箱界のおもちゃばこ・球界の大ピンボール・戯界のドット王国（第2界「あそびの杯」）の景色と、その3コースだけのしかけ
-import * as THREE from '../lib/three.module.min.js?v=1.11.0';
-import { toon } from './model.js?v=1.11.0';
-import { FXU, mod } from './track.js?v=1.11.0';
-import { matAdd } from './fx.js?v=1.11.0';
-import { merge, M } from './scenery.js?v=1.11.0';
-import { put, cyl, cone, box, ball } from './decor.js?v=1.11.0';
-import { ring, blob } from './lands3.js?v=1.11.0';
-import { seg } from './quality.js?v=1.11.0';
+import * as THREE from '../lib/three.module.min.js?v=1.12.0';
+import { toon } from './model.js?v=1.12.0';
+import { FXU, mod } from './track.js?v=1.12.0';
+import { matAdd } from './fx.js?v=1.12.0';
+import { merge, M } from './scenery.js?v=1.12.0';
+import { put, cyl, cone, box, ball } from './decor.js?v=1.12.0';
+import { ring, blob } from './lands3.js?v=1.12.0';
+import { seg } from './quality.js?v=1.12.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, OUT = '\n#include <colorspace_fragment>\n', GO = 0x12d88a, NO = 0xff2a5a;
 export const nub = (r, c, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) => [new THREE.IcosahedronGeometry(r, r < .3 ? 0 : 1), c, M(x, y, z, sx, sy, sz)];
 export const cylZ = (r0, r1, h, c, x = 0, y = 0, z = 0, n = 14) => [new THREE.CylinderGeometry(r0, r1, h, n < 7 ? n : seg(n)).rotateX(Math.PI / 2), c, M(x, y, z)];

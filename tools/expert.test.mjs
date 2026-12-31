@@ -16,6 +16,7 @@ const app = { save: { cpu: 5 }, onRace() {} };
 function setup(def = STAGES[0]) {
   const race = new Race(app, def, 1);
   race.track = new Track(def);
+  race.goal = race.track.goal;
   race.state = 'race';
   race.time = race.t = 22;
   race.items = { uniQuiet: () => true };
@@ -41,7 +42,7 @@ test('従来の番号を維持し、全界級で優勝すると下位の難易�
   assert.equal(winCpu(sv, '0-2'), '超おに');
 });
 
-test('24コースの通常とミラーで入力は操作範囲内。判断だけでは速度・位置・所持品が変化しない', () => {
+test('全コースの通常とミラーで入力は操作範囲内。判断だけでは速度・位置・所持品が変化しない', () => {
   for (const mir of [false, true]) for (let i = 0; i < STAGES.length; i++) {
     const r = setup(stageOf(i, mir)), tr = r.race.track;
     for (let j = 0; j < 24; j++) {

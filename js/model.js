@@ -1,7 +1,7 @@
 // 全界オデッセイの3Dモデルを読み、飛行のポーズをつける
-import * as THREE from '../lib/three.module.min.js?v=1.11.0';
-import { MeshoptDecoder } from '../lib/meshopt_decoder.module.js?v=1.11.0';
-import { Q, HI } from './quality.js?v=1.11.0';
+import * as THREE from '../lib/three.module.min.js?v=1.12.0';
+import { MeshoptDecoder } from '../lib/meshopt_decoder.module.js?v=1.12.0';
+import { Q, HI } from './quality.js?v=1.12.0';
 
 export const TOON = { uTime: { value: 0 }, uRimCol: { value: new THREE.Color(0xfff3d8) }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
 const ramps = {};

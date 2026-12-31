@@ -1,7 +1,8 @@
 // 走者：飛行の物理、ドリフト、ターボ、CPUの操縦
-import * as THREE from '../lib/three.module.min.js?v=1.11.0';
-import { clamp, lerp, damp, mod, smooth, CR } from './track.js?v=1.11.0';
-import { raceInput } from './expert.js?v=1.11.0';
+import * as THREE from '../lib/three.module.min.js?v=1.12.0';
+import { clamp, lerp, damp, mod, smooth, CR } from './track.js?v=1.12.0';
+import { forkPlan, forkAim, forkItems, nextFork, ready } from './forks.js?v=1.12.0';
+import { raceInput } from './expert.js?v=1.12.0';
 const V = () => new THREE.Vector3();
 export const BASE = 70, CLASSES = [{ name: 'そよかぜ', k: .84 }, { name: 'はやて', k: 1 }, { name: 'しっぷう', k: 1.13 }];
 // CPUの強さ。飛ぶ速さは全員プレイヤーと同じで、ちがうのは腕前だけ
@@ -31,7 +32,7 @@ export class Racer {
     this.contacts = new Set();
     this.p = V(); this.f = {}; this.dir = V(); this.s = 0; this.prog = 0; this.x = this.y = 0; this.v = 0; this.psi = this.th = 0; this.kx = this.ky = 0; this.steer = this.pit = 0;
     this.dr = 0; this.drT = 0; this.lvl = 0; this.bT = 0; this.bK = 1.3; this.spin = 0; this.spinD = 1; this.inv = 0; this.star = 0; this.shield = 0; this.slow = 0; this.slowK = 1; this.freeze = 0; this.rew = 0; this.fog = 0; this.ghost = 0; this.train = 0; this.com = false; this.comX = 0; this.mochi = 0; this.bolt = 0; this.shrink = 0; this.mag = 0; this.sizeK = 1;
-    this.trick = 0; this.trickW = 0; this.slip = 0; this.wind = 0; this.off = false; this.fe = 0; this.items = []; this.roul = 0; this.holdT = 0; this.rank = slot + 1; this.lap = 1; this.done = false; this.time = 0; this.hist = []; this.hT = 0; this.roll = 0; this.yawV = 0; this.uniMiss = 0; this.cast = 0; this.missT = 0; this.cape = 0; this.out = false; this.outT = 0; this.outD = 0; this.ok = 0; this.resc = 0; this.g = {};
+    this.trick = 0; this.trickW = 0; this.slip = 0; this.wind = 0; this.off = false; this.fe = 0; this.items = []; this.roul = 0; this.holdT = 0; this.rank = slot + 1; this.lap = 1; this.done = false; this.time = 0; this.hist = []; this.hT = 0; this.roll = 0; this.yawV = 0; this.uniMiss = 0; this.cast = 0; this.missT = 0; this.cape = 0; this.out = false; this.outT = 0; this.outD = 0; this.ok = 0; this.resc = 0; this.g = {}; this.br = 0; this.fkMiss = 0;
     this.ai = { lane: (Math.random() - .5) * 1.1, ly: (Math.random() - .5) * .9, t: 0, tx: 0, ty: 0, use: 0, ex: 0, ey: 0, dOK: true, cut: null };
     this.last = {};
   }
@@ -61,17 +62,17 @@ export class Racer {
     for (const k of ['inv', 'star', 'shield', 'slow', 'fog', 'ghost', 'train', 'mochi', 'bolt', 'shrink', 'mag', 'trick', 'trickW', 'cast', 'wind', 'missT', 'freeze', 'cape']) if (this[k] > 0) this[k] = Math.max(0, this[k] - dt);
     if (this.com) { if (this.rank <= 2 && this.train > 0) this.train = Math.max(0, this.train - dt * 1.6); if (this.train <= 0) { this.com = false; this.inv = 1.4; this.boost(.6, 1.25); } } // ほうき星：上位まで上がると早めに切れる
     if (this.rew > 0) { // 時間を巻き戻される
-      this.rew -= dt; const n = this.hist.length; if (n > 1) { this.hbk = (this.hbk || 0) + dt * 15; while (this.hbk >= 1 && this.hist.length > 1) { this.hist.pop(); this.hbk--; } const h = this.hist[this.hist.length - 1], q = 1 - Math.exp(-14 * dt); this.place(lerp(this.prog, h[0], q), lerp(this.x, h[1], q), lerp(this.y, h[2], q)); this.psi = h[3]; this.v = this.top * .6; } if (this.rew <= 0) this.inv = 1; return;
+      this.rew -= dt; const n = this.hist.length; if (n > 1) { this.hbk = (this.hbk || 0) + dt * 15; while (this.hbk >= 1 && this.hist.length > 1) { this.hist.pop(); this.hbk--; } const h = this.hist[this.hist.length - 1], q = 1 - Math.exp(-14 * dt); if (h[4] !== this.br) { this.br = tr.cur = h[4] || 0; this.x = h[1]; this.y = h[2]; } this.place(lerp(this.prog, h[0], q), lerp(this.x, h[1], q), lerp(this.y, h[2], q)); this.psi = h[3]; this.v = this.top * .6; } if (this.rew <= 0) this.inv = 1; return;
     }
     if (this.resc > 0) { // 風の精に運ばれて、コースへ戻る
       this.resc -= dt; const t = R.track.pos(this.ok, this.rx, this.ry, V()); this.p.lerp(t, 1 - Math.exp(-5 * dt)); if (this.resc <= 0) { this.place(this.ok, this.rx, this.ry); this.psi = this.th = 0; this.v = this.top * .55; this.inv = 1.2; } return;
     }
-    if ((this.hT += dt) > .1) { this.hT = 0; this.hist.push([this.prog, this.x, this.y, this.psi]); if (this.hist.length > 40) this.hist.shift(); }
+    if ((this.hT += dt) > .1) { this.hT = 0; this.hist.push([this.prog, this.x, this.y, this.psi, this.br]); if (this.hist.length > 40) this.hist.shift(); }
     let sd = dt; if (this.freeze > 0) sd = dt * .1;
     let st = clamp(inp.steer, -1, 1), pi = clamp(inp.pitch, -1, 1); if (this.spin > 0) { this.spin = Math.max(0, this.spin - sd); st = pi = 0; }
     if (this.com && this.out) { const I = this.comI ||= {}; this.thinkCut(0, I, R.cpu, this.ai); if (this.human) this.ai.cut = null; st = I.steer; pi = I.pitch; }
     else if (this.com) { // 近くの相手へ体当たりしに行く
-      let o = null, bg = 75; for (const q of R.racers) { const g = q.prog - this.prog; if (q !== this && !q.done && !q.out && !q.safe && g > 2 && g < bg) { bg = g; o = q; } } const W = this.f.w * .7, H = this.f.h * .6; this.comX = damp(this.comX, o ? clamp(o.x, -W, W) : 0, 3, sd); this.comY = damp(this.comY || 0, o ? clamp(o.y, -H, H) : 0, 3, sd); const e = clamp((this.comX - this.x) / 42, -.5, .5); st = clamp((e - this.psi) * 3 + tr.at(this.s + this.v * .1, this._ck ||= {}).k * this.v / this.hnd / 1.6, -1.6, 1.6); pi = clamp((this.comY - this.y) * .14, -1, 1);
+      let o = null, bg = 75; for (const q of R.racers) { const g = q.prog - this.prog; if (q !== this && !q.done && !q.out && !q.safe && q.br === this.br && g > 2 && g < bg) { bg = g; o = q; } } const W = this.f.w * .7, H = this.f.h * .6; this.comX = damp(this.comX, o ? clamp(o.x, -W, W) : 0, 3, sd); this.comY = damp(this.comY || 0, o ? clamp(o.y, -H, H) : 0, 3, sd); const e = clamp((this.comX - this.x) / 42, -.5, .5); st = clamp((e - this.psi) * 3 + tr.at(this.s + this.v * .1, this._ck ||= {}).k * this.v / this.hnd / 1.6, -1.6, 1.6); pi = clamp((this.comY - this.y) * .14, -1, 1);
     } else if (this.train > 0) { st = clamp(-this.psi * 2 - this.x * .06 + this.f.k * this.v / this.hnd, -1.6, 1.6); pi = clamp(-this.y * .1, -1, 1); }
     this.steer = damp(this.steer, st, Math.abs(st) > Math.abs(this.steer) ? 11 : 15, sd); this.pit = damp(this.pit, pi, 10, sd);
     // --- ドリフト
@@ -101,9 +102,9 @@ export class Racer {
     // 夢の特急は加速が重なったときの上乗せを半分にする。ほうき星は従来どおり。
     const turbo = this.train > 0 && !this.com ? 1 + (this.bK - 1) * .5 : this.bK;
     let vt = this.top * (1 + .0055 * this.fe) * (bst ? turbo : 1) * (this.star > 0 ? 1.17 : 1) * (this.wind > 0 ? 1.16 : 1) * (this.train > 0 ? this.com ? 1.7 : 1.5 : 1) * (this.bolt > 0 ? 1.4 : 1) * (this.mochi > 0 ? 1.13 : 1) * (this.ghost > 0 ? 1.12 : 1);
-    if (this.off && !free) vt *= this.out ? .45 : wide ? .9 : .7; if (this.cape > 0) vt *= 1.04; if (this.out) vt *= 1 - Math.max(0, this.dir.y) * .4; if (this.slow > 0 && !free) vt *= this.slowK; if (this.shrink > 0) vt *= .8; vt *= 1 - this.f.t.y * .09; if (inp.brake && !(this.train > 0)) vt *= .45; if (this.dr) vt *= .985; vt *= 1 - .035 * Math.abs(this.steer) * (this.dr ? 0 : 1); if (this.done) vt *= .82; if (this.spin > 0) vt *= .4;
+    if (this.off && !free) vt *= this.out ? .45 : wide ? .9 : .7; if (this.cape > 0) vt *= 1.04; if (this.out) vt *= 1 - Math.max(0, this.dir.y) * .4; if (this.slow > 0 && !free) vt *= this.slowK; if (this.shrink > 0) vt *= .8; vt *= 1 - this.f.t.y * .09; if (inp.brake && !(this.train > 0)) vt *= .45; if (this.dr) vt *= .985; vt *= 1 - .035 * Math.abs(this.steer) * (this.dr ? 0 : 1); if (this.done) vt *= tr.open ? .82 * clamp((tr.end - 40 - this.rank * 11 - this.prog) / 190, 0, 1) : .82; /* 1本道は、道が終わる前に止まる */ if (this.spin > 0) vt *= .4;
     // ダッシュが自然に切れた直後だけ、通常の速さへ戻るのを緩やかにする。
-    let drag = inp.brake ? 3 : 1.25;
+    let drag = inp.brake || this.done && tr.open ? 3 : 1.25;
     if (!bst && this.coast > 0) {
       if (inp.brake || this.off || this.out || this.slow > 0 || this.shrink > 0 || this.spin > 0 || this.done || this.v <= vt) this.coast = 0;
       else {
@@ -114,7 +115,7 @@ export class Racer {
     this.v = damp(this.v, vt, this.v > vt ? drag : bst || this.train || this.bolt ? 5 : this.acc, sd);
     // --- 移動
     this.setDir(); const f = this.f; this.p.addScaledVector(this.dir, this.v * sd).addScaledVector(f.r, this.kx * sd).addScaledVector(f.u, this.ky * sd); this.kx *= Math.exp(-3.6 * sd); this.ky *= Math.exp(-3.6 * sd);
-    const s0 = this.s, hx = this.dir.clone(), g = this.g; let ds = tr.project(this.p, this.s) - s0; const mx = this.v * sd * (this.out ? 5 : 3) + .6; ds = clamp(ds, -mx, mx); this.s = mod(s0 + ds, tr.L); this.prog += ds; tr.at(this.s, g); this.local(g);
+    const s0 = this.s, hx = this.dir.clone(), g = this.g; let ds = tr.project(this.p, this.s) - s0; const mx = this.v * sd * (this.out ? 5 : 3) + .6; ds = clamp(ds, -mx, mx); this.s = mod(s0 + ds, tr.L); this.prog += ds; tr.at(this.s, g); this.local(g); if (tr.forks.length && !this.out) this.fork(g);
     const ov = Math.max(Math.abs(this.x) - g.w, Math.abs(this.y) - g.h);
     if (!this.out) {
       const c = ov > OUT && !this.train && !this.done && Math.abs(this.x) > g.w ? tr.cuts.find(c => { const q = tr.gap(this.s, c.a); return q > -45 && q < 70 && this.x * c.sd > 0; }) : null;
@@ -128,12 +129,31 @@ export class Racer {
     if (this.out) this.fly(sd, g, ov);
     this.ds = ds; this.s0 = s0; R.checkHazards(this, ds, sd);
     // --- 周回
-    const lap = Math.floor(this.prog / tr.L) + 1; if (lap > this.lap) { this.lap = lap; R.on('lap', this, lap); }
+    const lap = R.lapOf(this.prog); if (lap > this.lap) { this.lap = lap; R.on('lap', this, lap); }
     // --- アイテム
     if (inp.dashP) this.dash(); if (inp.swapP) this.swap();
     if (this.roul > 0) { this.roul -= dt; if (inp.itemP && this.roul < 1.1) this.roul = 0; if (this.roul <= 0) { this.roul = 0; this.items.push(R.items.draw(this)); this.holdT = 0; R.on('got', this); } }
     else if (inp.itemP && this.items.length && this.spin <= 0 && this.freeze <= 0 && !this.train && !this.done) R.items.use(this, inp.back || inp.thr);
     this.holdT += dt;
+  }
+  // 分かれ道：入口の区間では、体がどちらの道の中にあるかで決まる。出口を過ぎたら本道に戻る
+  fork(g) {
+    const R = this.race, tr = R.track, a = this.ai, H = this.human && !R.app.bot && !R.app.auto;
+    if (this.human) { const n = nextFork(this, 330), key = n && n[0].i + Math.floor(this.prog / tr.L) * 9; if (n && n[1] > 180 && this.fkMsg !== key && !this.done) { this.fkMsg = key; R.on('fork', this, n[0], ready(this, n[0])); } }
+    if (this.br) {
+      const F = tr.forks[this.br - 1], d = tr.gap(this.s, F.a); if (tr.gap(this.s, F.b) >= 0 && d > 0 || d < -1) { const t = R.time - (this.fkT || 0), won = tr.gap(this.s, F.b) >= 0; this.setBr(0, g); if (won) R.on('forkout', this, F, F.S / (this.top * 1.04) - t); return; }
+      if (H && d < F.win) { const x = this.x, y = this.y, f = tr.on(0, () => tr.at(tr.project(this.p, this.s), this._k ||= {})), q = this.off2(f); if (Math.max(Math.abs(q[0]) / f.w, Math.abs(q[1]) / f.h) + .12 < Math.max(Math.abs(x) / g.w, Math.abs(y) / g.h)) this.setBr(0, g); }
+      return;
+    }
+    const F = tr.span(this.s); if (!F) return; const d = tr.gap(this.s, F.a); if (d >= F.win || !H && a.plan !== F.i) { if (a.plan && d > 3) a.plan = 0; return; }
+    const f = tr.on(F.i, () => tr.at(tr.project(this.p, this.s), this._k ||= {})), q = this.off2(f), nb = Math.max(Math.abs(q[0]) / f.w, Math.abs(q[1]) / f.h), nm = Math.max(Math.abs(this.x) / g.w, Math.abs(this.y) / g.h);
+    if (H ? nb < 1.02 && nb + .12 < nm : nb < 1.7) { this.setBr(F.i, g); this.fkT = R.time - d / Math.max(40, this.v); this.fkMiss = 0; a.t = 0; R.on('forkin', this, F); }
+  }
+  off2(f) { const dx = this.p.x - f.p.x, dy = this.p.y - f.p.y, dz = this.p.z - f.p.z; return [dx * f.r.x + dy * f.r.y + dz * f.r.z, dx * f.u.x + dy * f.u.y + dz * f.u.z]; }
+  // 道を乗りかえる。体の位置と向きはそのままで、測り方だけを新しい道に合わせる
+  setBr(k, g) {
+    const R = this.race, tr = R.track, f = this.f, d = this.dir, p0 = this.psi, t0 = this.th; this.br = tr.cur = k; this.ai.plan = 0; const s = tr.project(this.p, this.s); this.prog += tr.gap(s, this.s); this.s = mod(s, tr.L); this.ok = this.prog; tr.at(this.s, f); tr.at(this.s, g); this.local(g);
+    this.psi = Math.atan2(d.dot(f.r), Math.max(.02, d.dot(f.t))); this.th = Math.asin(clamp(d.dot(f.u), -.9, .9)); if (this.human) { R.c.psi += (this.psi - p0) * .8; R.c.th += (this.th - t0) * .55; }
   }
   local(g) { const dx = this.p.x - g.p.x, dy = this.p.y - g.p.y, dz = this.p.z - g.p.z; this.x = dx * g.r.x + dy * g.r.y + dz * g.r.z; this.y = dx * g.u.x + dy * g.u.y + dz * g.u.z; }
   // 抜け道の中：地平線を基準に飛ぶ。加速していないと失速する
@@ -158,24 +178,24 @@ export class Racer {
   // ---- 通信相手 ----
   // 届いた最後の状態から「いま」の位置を予測し、なめらかに追いつく
   follow(dt) {
-    const R = this.race, tr = R.track, f = this.f, q = this.nq, pe = this.pe ||= V(); for (const k of ['bT', 'spin', 'inv', 'star', 'shield', 'freeze', 'rew', 'ghost', 'train', 'mochi', 'bolt', 'shrink', 'trick', 'cast', 'cape', 'fog', 'slow', 'missT', 'mag']) if (this[k] > 0) this[k] = Math.max(0, this[k] - dt);
+    const R = this.race, tr = R.track, f = this.f, q = this.nq, sw = !!q && (q.br | 0) !== this.br, pe = this.pe ||= V(); for (const k of ['bT', 'spin', 'inv', 'star', 'shield', 'freeze', 'rew', 'ghost', 'train', 'mochi', 'bolt', 'shrink', 'trick', 'cast', 'cape', 'fog', 'slow', 'missT', 'mag']) if (this[k] > 0) this[k] = Math.max(0, this[k] - dt);
     this.kx = this.ky = 0; if (!q) return; const age = clamp(R.t - q.t, 0, .45), tp = q.prog + q.vs * age, p0 = this.prog, was = V().copy(this.p), jump = Math.abs(tp - p0) > 40, k = jump ? 1 : 1 - Math.exp(-9 * dt), wasOut = this.out;
-    this.prog += (jump ? 0 : q.vs * dt); this.prog += (tp - this.prog) * k; this.s = mod(this.prog, tr.L); this.out = q.out; this.resc = q.resc ? .2 : 0; this.v = damp(this.v, q.v, 12, dt); this.steer = damp(this.steer, q.steer, 12, dt); this.dr = q.dr; this.lvl = q.lvl;
+    this.prog += (jump ? 0 : q.vs * dt); this.prog += (tp - this.prog) * k; this.s = mod(this.prog, tr.L); this.out = q.out; this.resc = q.resc ? .2 : 0; this.v = damp(this.v, q.v, 12, dt); this.steer = damp(this.steer, q.steer, 12, dt); if (sw) this.br = q.br | 0; tr.cur = this.br; this.dr = q.dr; this.lvl = q.lvl;
     const turn = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * (1 - Math.exp(-14 * dt));
     if (q.out || q.resc) { // 近道の中や、運ばれているとき
       const g = tr.at(this.s, this.g); f.w = g.w; f.h = g.h; f.k = 0; f.p.copy(g.p); if (q.out) { this.wy = wasOut ? turn(this.wy ?? q.psi, q.psi) : q.psi; f.u.copy(UP); f.t.set(Math.sin(this.wy), 0, Math.cos(this.wy)); f.r.crossVectors(f.t, f.u); this.psi = 0; this.th = q.th; } this.p.set(...q.p); if (q.out) { this.setDir(); this.p.addScaledVector(this.dir, q.v * age); } this.local(g);
-    } else { tr.at(this.s, f); const e = wasOut || jump ? 1 : k, tx = clamp(q.x + q.vx * age, -f.w - 9, f.w + 9), ty = clamp(q.y + q.vy * age, -f.h - 6, f.h + 6); this.x += q.vx * dt * (e < 1); this.y += q.vy * dt * (e < 1); this.x += (tx - this.x) * e; this.y += (ty - this.y) * e; this.psi = wasOut ? q.psi : turn(this.psi, q.psi); this.th = damp(this.th, q.th, 12, dt); tr.pos(this.s, this.x, this.y, this.p); this.setDir(); }
-    if (jump) pe.set(0, 0, 0); else if (wasOut !== this.out || q.out || q.resc) { pe.copy(was).sub(this.p).addScaledVector(this.dir, this.v * dt); if (pe.lengthSq() > 900) pe.set(0, 0, 0); } pe.multiplyScalar(Math.exp(-9 * dt)); this.p.add(pe);
-    this.ds = clamp(this.prog - p0, -12, 12); if (!q.out) { this.ok = this.prog; R.passBy(this, this.ds); } this.lap = Math.max(this.lap, Math.floor(this.prog / tr.L) + 1);
+    } else { tr.at(this.s, f); const e = wasOut || jump || sw ? 1 : k, tx = clamp(q.x + q.vx * age, -f.w - 9, f.w + 9), ty = clamp(q.y + q.vy * age, -f.h - 6, f.h + 6); this.x += q.vx * dt * (e < 1); this.y += q.vy * dt * (e < 1); this.x += (tx - this.x) * e; this.y += (ty - this.y) * e; this.psi = wasOut ? q.psi : turn(this.psi, q.psi); this.th = damp(this.th, q.th, 12, dt); tr.pos(this.s, this.x, this.y, this.p); this.setDir(); }
+    if (jump) pe.set(0, 0, 0); else if (wasOut !== this.out || q.out || q.resc || sw) { pe.copy(was).sub(this.p).addScaledVector(this.dir, this.v * dt); if (pe.lengthSq() > 900) pe.set(0, 0, 0); } pe.multiplyScalar(Math.exp(-9 * dt)); this.p.add(pe);
+    this.ds = clamp(this.prog - p0, -12, 12); if (!q.out) { this.ok = this.prog; R.passBy(this, this.ds); } this.lap = Math.max(this.lap, R.lapOf(this.prog));
   }
   // 抜けた人の走者を、この端末のCPUが引き継ぐ
   takeover(cpu) { const v = this.v, d = this.done; this.remote = false; this.own = 0; this.cpu = cpu; this.nq = this.nl = null; this.rew = this.resc = 0; this.ai.cut = null; this.place(this.out ? this.ok : this.prog, clamp(this.x, -this.f.w, this.f.w), clamp(this.y, -this.f.h, this.f.h)); this.psi = clamp(this.psi, -.6, .6); this.v = v; this.done = d; this.hist = []; }
 
   // ---- CPU ----
   think(dt, inp) {
-    const R = this.race, C = this.cpu || R.cpu, tr = R.track, a = this.ai, f = this.f, L = tr.L; a.t -= dt; inp.driftP = inp.itemP = inp.swapP = inp.dashP = inp.back = inp.brake = false;
+    const R = this.race, C = this.cpu || R.cpu, tr = R.track, a = this.ai, f = this.f, L = tr.L; a.t -= dt; inp.driftP = inp.itemP = inp.swapP = inp.dashP = inp.back = inp.brake = false; forkPlan(this, C);
     if (C.expert) return raceInput(this, dt, inp, C);
-    this.useItems(dt, inp, C, a);
+    if (!forkItems(this, inp, C)) this.useItems(dt, inp, C, a);
     if (a.cut || this.out) return this.thinkCut(dt, inp, C, a);
     if (a.t <= 0) { // 次に向かう場所を決める
       a.t = lerp(.34, .12, C.smart) + Math.random() * .12; if (Math.random() < .05) { a.lane = (Math.random() - .5) * 1.2; a.ly = (Math.random() - .5); a.ex = (Math.random() - .5) * 2 * C.err; a.ey = (Math.random() - .5) * 2 * C.err; }
@@ -184,21 +204,22 @@ export class Racer {
       // コース取り：カーブの内側をどこまで攻めるか
       a.k = 0; for (const q of [15, 35, 55]) a.k += tr.at(this.s + q, a.f ||= {}).k / 3; const kk = tr.at(this.s + 45, a.f).k, turn = clamp(Math.abs(kk) / .006, 0, 1);
       let tx = a.lane * f.w * .7 * (1 - turn * C.line) + clamp(kk * 160 * C.line, -.86, .86) * f.w * (C.line * .5 + .5), ty = a.ly * f.h * .7 * (1 - turn * C.line * .6), best = 1e9;
-      for (const h of R.good) { const g = mod(h.s - this.s, L); if (g < 12 || g > 130 || h.off > 0 || ((h.idx ?? 0) * 53 + this.slot * 31 + this.lap * 17) % 100 >= C.pick * 100) continue; if (h.type === 'item' && (this.items.length > 1 || this.roul > 0) || h.type === 'trick' && !C.trick) continue; const dd = Math.hypot(h.x - this.x, h.y - this.y); if (dd > g * .42) continue; const d = g * .5 + dd * (h.type === 'boost' || h.type === 'mallow' || h.type === 'whirl' ? 1.4 : h.type === 'trick' ? 1.7 : 2.4) + (h.type === 'feather' ? this.fe >= 10 ? 200 : 58 - 25 * C.smart : 0) + (h.idx % 7 === this.slot % 7 ? -14 : 0) + Math.abs(h.x - tx) * turn * C.line; if (d < best) { best = d; tx = h.x; ty = h.y; } }
+      for (const h of R.good) { const g = mod(h.s - this.s, L); if (g < 12 || !tr.sees(h) || g > 130 || h.off > 0 || ((h.idx ?? 0) * 53 + this.slot * 31 + this.lap * 17) % 100 >= C.pick * 100) continue; if (h.type === 'item' && (this.items.length > 1 || this.roul > 0) || h.type === 'trick' && !C.trick) continue; const dd = Math.hypot(h.x - this.x, h.y - this.y); if (dd > g * .42) continue; const d = g * .5 + dd * (h.type === 'boost' || h.type === 'mallow' || h.type === 'whirl' ? 1.4 : h.type === 'trick' ? 1.7 : 2.4) + (h.type === 'feather' ? this.fe >= 10 ? 200 : 58 - 25 * C.smart : 0) + (h.idx % 7 === this.slot % 7 ? -14 : 0) + Math.abs(h.x - tx) * turn * C.line; if (d < best) { best = d; tx = h.x; ty = h.y; } }
       // 風よけ：前の相手の真後ろにつく
-      a.tow = false; if (C.slip && this.bT <= .1 && this.trickW <= 0 && R.time > (a.towW || 0)) { let o = null, bg = 34; for (const q of R.racers) { if (q === this || q.done || q.out) continue; const g = q.prog - this.prog; if (g > 4 && g < bg && Math.abs(q.x - this.x) < 8 && Math.abs(q.y - this.y) < 7 && q.spin <= 0 && q.v > this.top * .6) { bg = g; o = q; } } if (o && Math.random() > C.slip) { a.towW = R.time + 2; o = null; } if (o) { if (a.towO !== o || R.time - a.towL > .6) a.towS = R.time; a.towL = R.time; a.tow = true; a.towO = o; if (R.time - a.towS > 3.2) { a.tow = false; a.towW = R.time + 3; } else { tx = o.x; ty = o.y; } } }
+      a.tow = false; if (C.slip && this.bT <= .1 && this.trickW <= 0 && R.time > (a.towW || 0)) { let o = null, bg = 34; for (const q of R.racers) { if (q === this || q.done || q.out || q.br !== this.br) continue; const g = q.prog - this.prog; if (g > 4 && g < bg && Math.abs(q.x - this.x) < 8 && Math.abs(q.y - this.y) < 7 && q.spin <= 0 && q.v > this.top * .6) { bg = g; o = q; } } if (o && Math.random() > C.slip) { a.towW = R.time + 2; o = null; } if (o) { if (a.towO !== o || R.time - a.towL > .6) a.towS = R.time; a.towL = R.time; a.tow = true; a.towO = o; if (R.time - a.towS > 3.2) { a.tow = false; a.towW = R.time + 3; } else { tx = o.x; ty = o.y; } } }
       if (!a.tow) { tx += a.ex * f.w; ty += a.ey * f.h; }
       const bulge = a.wide && Math.abs(a.k * this.v / this.hnd) > .3; if (bulge) { a.tow = false; tx = -Math.sign(a.k) * f.w * 1.12; } // 曲がりきれず、外側へふくらむ
-      const wx = tx, wy = ty; for (const h of R.dangers(this)) { if (h.type === 'tree' && h.own === this) continue; const g = mod(h.s - this.s, L); if (g > C.sight || g < 1 || h.fake && ((h.id * 37 + this.slot * 13) % 100) / 100 > C.dodge) continue; const dx = tx - h.x, dy = ty - h.y, r = h.r + 2.4; if ((h.wide || Math.abs(dx) < r) && Math.abs(dy) < r) { if (!h.wide && Math.abs(this.x - h.x) > Math.abs(this.y - h.y) || h.tall) tx = h.x + (Math.sign(this.x - h.x) || 1) * (r + 1); else ty = h.y + (Math.sign(this.y - h.y) || 1) * (r + .6); if (Math.abs(tx) > f.w) tx = h.x - Math.sign(tx) * (r + 1); if (Math.abs(ty) > f.h) ty = h.y - Math.sign(ty) * (r + .6); } }
+      const wx = tx, wy = ty; for (const h of R.dangers(this)) { if (h.type === 'tree' && h.own === this || !tr.sees(h)) continue; const g = mod(h.s - this.s, L); if (g > C.sight || g < 1 || h.fake && ((h.id * 37 + this.slot * 13) % 100) / 100 > C.dodge) continue; const dx = tx - h.x, dy = ty - h.y, r = h.r + 2.4; if ((h.wide || Math.abs(dx) < r) && Math.abs(dy) < r) { if (!h.wide && Math.abs(this.x - h.x) > Math.abs(this.y - h.y) || h.tall) tx = h.x + (Math.sign(this.x - h.x) || 1) * (r + 1); else ty = h.y + (Math.sign(this.y - h.y) || 1) * (r + .6); if (Math.abs(tx) > f.w) tx = h.x - Math.sign(tx) * (r + 1); if (Math.abs(ty) > f.h) ty = h.y - Math.sign(ty) * (r + .6); } }
       // 回る羽根：着くころの角度を読んで、すき間へ
-      for (const o of R.rotors) { const g = mod(o.s - this.s, L); if (g > C.sight || g < 3) continue; if (a.rot !== o) { a.rot = o; a.rotOK = Math.random() < C.dodge; } if (!a.rotOK) continue; const th = o.rot.rotation.z + o.spd * g / Math.max(30, this.v), st = 6.2832 / o.n, rr = Math.min(o.mill ? 9.5 : 8.6, f.h * 1.02); let bd = 1e9, bx = tx, by = ty; for (let i = 0; i < o.n; i++) { const q = th + (i + .5) * st, x = Math.cos(q) * rr * 1.25, y = clamp(Math.sin(q) * rr, -f.h * .86, f.h * .86), d = Math.hypot(x - this.x, (y - this.y) * 1.3); if (d < bd) { bd = d; bx = x; by = y; } } tx = bx; ty = by; }
+      for (const o of R.rotors) { const g = mod(o.s - this.s, L); if (g > C.sight || g < 3 || !tr.sees(o)) continue; if (a.rot !== o) { a.rot = o; a.rotOK = Math.random() < C.dodge; } if (!a.rotOK) continue; const th = o.rot.rotation.z + o.spd * g / Math.max(30, this.v), st = 6.2832 / o.n, rr = Math.min(o.mill ? 9.5 : 8.6, f.h * 1.02); let bd = 1e9, bx = tx, by = ty; for (let i = 0; i < o.n; i++) { const q = th + (i + .5) * st, x = Math.cos(q) * rr * 1.25, y = clamp(Math.sin(q) * rr, -f.h * .86, f.h * .86), d = Math.hypot(x - this.x, (y - this.y) * 1.3); if (d < bd) { bd = d; bx = x; by = y; } } tx = bx; ty = by; }
       // 動く氷の輪：着くころの場所を読んで、まん中をくぐる
-      for (const o of R.hoops) { const g = mod(o.s - this.s, L); if (g > Math.min(C.sight, o.near || 999) || g < 3) continue; const hk = o.grp || o; if (a.hp !== hk) { a.hp = hk; a.hpOK = Math.random() < .35 + .65 * C.dodge; } if (!a.hpOK) continue; [tx, ty] = o.xy(R.t + g / Math.max(30, this.v), this); tx += a.ex * 5; ty += a.ey * 5; }
+      for (const o of R.hoops) { const g = mod(o.s - this.s, L); if (g > Math.min(C.sight, o.near || 999) || g < 3 || !tr.sees(o)) continue; const hk = o.grp || o; if (a.hp !== hk) { a.hp = hk; a.hpOK = Math.random() < .35 + .65 * C.dodge; } if (!a.hpOK) continue; [tx, ty] = o.xy(R.t + g / Math.max(30, this.v), this); tx += a.ex * 5; ty += a.ey * 5; }
       if (tx !== wx || ty !== wy) a.tow = false; // よけるのが先
       a.tx = clamp(tx, -f.w * (bulge ? 1.12 : .9), f.w * (bulge ? 1.12 : .9)); a.ty = clamp(ty, -f.h * .86, f.h * .86);
       if (Math.abs(a.k * this.v / this.hnd) < .2) { a.dOK = Math.random() < C.drift; a.brk = Math.random() < C.brk; a.wide = Math.random() < C.wide; }
+      if (tr.forks.length) forkAim(this, a);
     }
-    if (a.tow) { const o = a.towO, g = o.prog - this.prog; if (g < 3 || g > 40 || o.out || o.spin > 0) { a.tow = false; a.t = 0; } else { a.tx = clamp(o.x, -f.w * .95, f.w * .95); a.ty = clamp(o.y, -f.h * .9, f.h * .9); } } // 相手の動きに合わせ続ける
+    if (a.tow) { const o = a.towO, g = o.prog - this.prog; if (g < 3 || g > 40 || o.out || o.spin > 0 || o.br !== this.br) { a.tow = false; a.t = 0; } else { a.tx = clamp(o.x, -f.w * .95, f.w * .95); a.ty = clamp(o.y, -f.h * .9, f.h * .9); } } // 相手の動きに合わせ続ける
     const look = a.tow ? 26 : 24 + this.v * .26, pd = clamp((a.tx - this.x) / look, -.7, .7), need = tr.at(this.s + this.v * .12, a.f).k * this.v / this.hnd; inp.steer = clamp((pd - this.psi) * 3.4 + need, -1, 1); inp.pitch = clamp((a.ty - this.y) * (a.tow ? .3 : .16), -1, 1); if (this.fog > 0 || this.slow > 0 && this.slowK < .8) inp.steer = clamp(inp.steer + Math.sin(R.time * 3 + this.slot) * .25, -1, 1);
     const kn = a.k * this.v / this.hnd, lv = C.lvl; if (!this.dr) inp.drift = a.dOK && R.time > (a.drN || 0) && Math.abs(kn) > .5 && Math.sign(kn) === Math.sign(inp.steer) && Math.abs(inp.steer) > .28; else { const over = (this.psi - pd) * this.dr; inp.steer = clamp((pd - this.psi) * 3 + (need - this.dr * .86) / .62, -1, 1); inp.drift = !(Math.abs(kn) < .3 && (this.lvl > 0 || this.drT > .5) || over > .55 || this.lvl > lv || a.k * this.dr < -.001); if (!inp.drift) a.drN = R.time + .7; }
     if (a.brk && !this.dr && this.bT <= 0 && Math.abs(kn) > .42 - (.78 - C.brkV) * 1.4 && this.v > this.top * C.brkV) inp.brake = true;

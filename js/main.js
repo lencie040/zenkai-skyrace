@@ -1,23 +1,24 @@
 // 画面の流れ：タイトル → キャラ選択 → コース選択 → レース → 結果
-import * as THREE from '../lib/three.module.min.js?v=1.11.0';
-import { CHAR, ITEMS } from './chars.js?v=1.11.0';
-import { stageOf, keyOf } from './stages.js?v=1.11.0';
-import { Race } from './race.js?v=1.11.0';
-import { Battle } from './battle.js?v=1.11.0';
-import { Rhythm } from './rhythm.js?v=1.11.0';
-import { ARENAS } from './arenas.js?v=1.11.0';
-import { BASE } from './racer.js?v=1.11.0';
-import { Hud, fmt, who } from './hud.js?v=1.11.0';
-import { Input } from './input.js?v=1.11.0';
-import { Audio } from './audio.js?v=1.11.0';
-import { Q, pixels, minPixels } from './quality.js?v=1.11.0';
-import { Post } from './post.js?v=1.11.0';
-import { menuUI } from './menu.js?v=1.11.0';
-import { roomUI } from './room.js?v=1.11.0';
-import { rhUI } from './rmenu.js?v=1.11.0';
-import { Nav } from './nav.js?v=1.11.0';
-import { migrate } from './unlock.js?v=1.11.0';
-import { getGhost } from './ghost.js?v=1.11.0';
+import * as THREE from '../lib/three.module.min.js?v=1.12.0';
+import { KIND } from './forks.js?v=1.12.0';
+import { CHAR, ITEMS } from './chars.js?v=1.12.0';
+import { stageOf, keyOf } from './stages.js?v=1.12.0';
+import { Race } from './race.js?v=1.12.0';
+import { Battle } from './battle.js?v=1.12.0';
+import { Rhythm } from './rhythm.js?v=1.12.0';
+import { ARENAS } from './arenas.js?v=1.12.0';
+import { BASE } from './racer.js?v=1.12.0';
+import { Hud, fmt, who } from './hud.js?v=1.12.0';
+import { Input } from './input.js?v=1.12.0';
+import { Audio } from './audio.js?v=1.12.0';
+import { Q, pixels, minPixels } from './quality.js?v=1.12.0';
+import { Post } from './post.js?v=1.12.0';
+import { menuUI } from './menu.js?v=1.12.0';
+import { roomUI } from './room.js?v=1.12.0';
+import { rhUI } from './rmenu.js?v=1.12.0';
+import { Nav } from './nav.js?v=1.12.0';
+import { migrate } from './unlock.js?v=1.12.0';
+import { getGhost } from './ghost.js?v=1.12.0';
 const $ = s => document.querySelector(s), ui = $('#ui'), KEY = 'zenkai-skyrace';
 
 class App {
@@ -81,11 +82,18 @@ class App {
       case 'warp': if (me) { S.play('chime'); S.play('boost'); h.msg('ワープ！', `${a}m 先へ`); } break; case 'dodge': if (me) { S.play('boost'); h.msg('すき間をぬけた！'); } break; case 'chomp': if (me) h.msg('ドットの魔物にぶつかった！', '', true); break;
       case 'key': if (me) { S.play('got'); h.msg('鍵を手に入れた！', '次の扉がひらく'); } break; case 'unlock': if (me) { S.play('chime'); S.play('boost'); h.msg('扉がひらいた！', '鍵を使って大加速'); } break; case 'locked': if (me) h.msg('扉がしまっている…', '鍵がない時は、両わきを通ろう', true); break; case 'pressed': if (me) h.msg('ピストンにはじかれた！', '', true); break; case 'graze': if (me) { S.play('boost'); h.msg('ぎりぎりセーフ！'); } break;
       case 'stage': if (me) { S.play('chime'); h.msg('幕をくぐった！'); } break; case 'wrapped': if (me) h.msg('幕にくるまれた…', '', true); break; case 'clap': if (me) { S.play('chime'); S.play('boost'); h.msg('拍手かっさい！', '光をあびて大加速'); } break;
+      case 'fork': if (me) { const k = KIND[a.type], d = { r: '右', l: '左', u: '上', d: '下' }[a.side]; S.play('mini'); h.msg(`分かれ道！ ${d}は${k.name}`, b ? `いま持っているもので突破できる！` : `${k.how}道。今は${{ r: '左', l: '右', u: '下', d: '上' }[a.side]}の「いつもの道」が安全`, !b); } break;
+      case 'forkin': if (me) { S.play('ch2'); h.msg(KIND[a.type].name, KIND[a.type].hint); } else if (R.human.br === r.br || Math.abs(r.rank - h2.rank) < 2) h.feed(r, `が${KIND[a.type].name}に入った`); break;
+      case 'forkout': if (me) { if (b > .6 && r.fkMiss < 2) { S.play('chime'); S.play('boost'); h.msg('突破！', `${b.toFixed(1)}秒 得した`); } else h.msg('ぬけた！'); } break;
+      case 'smashS': S.play('chime'); h.msg('結晶をこわした！'); break; case 'sealgo': if (me) S.play('boost'); break; case 'forkfit': if (me) { S.play('chime'); S.play('boost'); h.msg('穴をぬけた！', '神わざ！'); } break; case 'sealbonk': if (me) h.msg('結晶にぶつかった！', '攻撃アイテムか、動く穴で突破', true); break;
+      case 'netguard': if (me) { S.play('guard'); S.play('boost'); h.msg('雷をはじいた！'); } break; case 'netbonk': if (me) h.msg('びりびり…！', '守りのアイテムか、動く穴で突破', true); break;
+      case 'gustin': if (me) h.msg('逆風で失速！', '加速アイテム、羽、緑の輪で進もう', true); break; case 'gring': if (me) S.play('dr3'); break;
+      case 'splash': if (me) { S.play('boost'); h.msg('水のカーテンをぬけた！'); } break; case 'soak': if (me) h.msg('滝にのまれた…', '', true); break; case 'kite': if (me) h.msg('たこにからまった！', '', true); break; case 'orb': if (me) h.msg('銀の玉にぶつかった！', '', true); break;
       case 'squeeze': if (me) { S.play('chime'); S.play('boost'); h.msg('しぼりたて！', 'しずくを集めて大加速'); } break; case 'sour': if (me) h.msg('すっぱい！', '', true); break; case 'juice': if (me) { S.play('boost'); h.msg('果汁の風！'); } break;
       case 'rewind': snd('rewind'); if (me) h.msg('時間が巻き戻る…！', '', true); break; case 'freeze': snd('freeze'); if (me) h.msg('時が止まった！'); break; case 'swap': if (a.human) h.msg(`${who(r)}と入れ替わった！`); break; case 'drop': if (a.human) h.msg('上から落ちてくる！', '', true); break;
       case 'pop': if (me) h.msg(`のこり${r.bal}つ`, a?.ch && a !== r ? '' : 'ふうせんが割れた', true); else if (a?.human) h.msg('+1点', 'ふうせんを割った！'); break; case 'back': if (me) h.msg('復活！'); break; case 'last': S.play('final'); S.fast = 1.12; h.msg('のこり30秒！'); break;
       case 'fall': if (me) { S.play('fall'); h.msg('ぜんぶ割られた…', b ? `${b}点を失った` : '', true); } else { if (a?.human) { S.play('trick'); h.msg('+1点', 'ぜんぶ割った！'); } h.feed(r, 'がぜんぶ割られた'); } break;
-      case 'lap': if (me) { const L = r.laps ||= [], lt = R.time - L.reduce((x, y) => x + y, 0); if (L.length < R.laps) L.push(lt); r.lapS = fmt(lt); if (R.ta) { const d = h.board(); if (d) r.lapS += `　ベストより ${d}`; } } if (me && a <= R.laps) { if (a === R.laps) { h.msg('ファイナルラップ！', `${a - 1}周目 ${r.lapS}`); S.play('final'); S.fast = 1.12; } else { h.msg(`${a}周目`, `${a - 1}周目 ${r.lapS}`); S.play('lap'); } } break; case 'finish': if (me) { S.play('finish'); S.music(null); h.msg(R.bt ? 'タイムアップ！' : R.ta ? 'ゴール！' : r.rank === 1 ? '1位でゴール！' : `${r.rank}位でゴール`); } break;
+      case 'lap': if (me) { const L = r.laps ||= [], lt = R.time - L.reduce((x, y) => x + y, 0); if (L.length < R.laps) L.push(lt); r.lapS = fmt(lt); if (R.ta) { const d = h.board(); if (d) r.lapS += `　ベストより ${d}`; } } if (me && a <= R.laps) { const w = R.def.open ? '区間' : '周目'; if (a === R.laps) { h.msg(R.def.open ? 'さいごの区間！' : 'ファイナルラップ！', `${a - 1}${w} ${r.lapS}`); S.play('final'); S.fast = 1.12; } else { h.msg(`${a}${w}`, `${a - 1}${w} ${r.lapS}`); S.play('lap'); } } break; case 'finish': if (me) { S.play('finish'); S.music(null); h.msg(R.bt ? 'タイムアップ！' : R.ta ? 'ゴール！' : r.rank === 1 ? '1位でゴール！' : `${r.rank}位でゴール`); } break;
     }
   }
 }

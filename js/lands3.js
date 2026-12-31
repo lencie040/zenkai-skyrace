@@ -1,11 +1,11 @@
 // 月見の里・星刻の大時計・天光の聖宮（ほしの杯）の景色と、その3コースだけのしかけ
-import * as THREE from '../lib/three.module.min.js?v=1.11.0';
-import { toon } from './model.js?v=1.11.0';
-import { FXU, mod, lerp } from './track.js?v=1.11.0';
-import { matAdd } from './fx.js?v=1.11.0';
-import { merge, M, rock } from './scenery.js?v=1.11.0';
-import { put, cyl, cone, box, ball, tree, gear } from './decor.js?v=1.11.0';
-import { Q, seg } from './quality.js?v=1.11.0';
+import * as THREE from '../lib/three.module.min.js?v=1.12.0';
+import { toon } from './model.js?v=1.12.0';
+import { FXU, mod, lerp } from './track.js?v=1.12.0';
+import { matAdd } from './fx.js?v=1.12.0';
+import { merge, M, rock } from './scenery.js?v=1.12.0';
+import { put, cyl, cone, box, ball, tree, gear } from './decor.js?v=1.12.0';
+import { Q, seg } from './quality.js?v=1.12.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, OUT = '\n#include <colorspace_fragment>\n';
 export const ring = (n, r, f, a0 = 0) => Array.from({ length: n }, (_, i) => { const a = a0 + i / n * TAU; return f(Math.cos(a) * r, Math.sin(a) * r, a, i); }).flat();
 export const blob = (r, c, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) => [new THREE.IcosahedronGeometry(r, (Q.res > 2 ? 2 : 1) - (r < 1)), c, M(x, y, z, sx, sy, sz)];

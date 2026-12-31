@@ -1,13 +1,13 @@
 // オンライン対戦の通信（PeerJS）。部屋主につなぐ星形で、部屋主が全員へ中継する
 // ・自分の走者は自分の端末で計算し、位置と状態を毎秒20回送る。CPUは部屋主が計算する
 // ・アイテムは「使った」という知らせを全員が再生し、当たったかどうかは当てられた側が決める
-import { CHARS, CHAR, ITEMS } from './chars.js?v=1.11.0';
-import { CPUS, CLASSES } from './racer.js?v=1.11.0';
-import { STAGES } from './stages.js?v=1.11.0';
-import { ARENAS } from './arenas.js?v=1.11.0';
-import { BW } from './bitems.js?v=1.11.0';
-import { TIMES } from './battle.js?v=1.11.0';
-const EV = ['use', 'refl', 'on', 'fin', 'kill', 'pop'], VER = 14, PRE = `zenkai-skyrace-v${VER}-`, HZ = 20, LOST = 12, MAX = 8, REC = 64, LATE = 60;
+import { CHARS, CHAR, ITEMS } from './chars.js?v=1.12.0';
+import { CPUS, CLASSES } from './racer.js?v=1.12.0';
+import { STAGES } from './stages.js?v=1.12.0';
+import { ARENAS } from './arenas.js?v=1.12.0';
+import { BW } from './bitems.js?v=1.12.0';
+import { TIMES } from './battle.js?v=1.12.0';
+const EV = ['use', 'refl', 'on', 'fin', 'kill', 'pop'], VER = 15, PRE = `zenkai-skyrace-v${VER}-`, HZ = 20, LOST = 12, MAX = 8, REC = 64, LATE = 60;
 const TM = ['bT', 'spin', 'inv', 'star', 'shield', 'freeze', 'rew', 'ghost', 'train', 'mochi', 'bolt', 'shrink', 'trick', 'cast', 'cape'], IT = ['', ...Object.keys(ITEMS), 'uni'];
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), fin = v => typeof v === 'number' && Number.isFinite(v), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const isCh = v => Number.isInteger(v) && !!CHAR[v], isLv = v => int(v, 0, CPUS.length - 1), isCfg = o => int(o.stage, 0, STAGES.length - 1) && int(o.lv, 0, CLASSES.length - 1) && int(o.mode, 0, 1) && int(o.mir, 0, 1) && int(o.arena, 0, ARENAS.length - 1) && int(o.btT, 0, TIMES.length - 1), cfgOf = o => ({ stage: o.stage, lv: o.lv, mode: o.mode, mir: o.mir, arena: o.arena, btT: o.btT }); // mode：0=レース 1=バトル、mir：1=ミラー、btT：バトルの時間
@@ -113,8 +113,8 @@ export class Net {
   // 位置と状態を64バイトに詰める
   pack(r, t) {
     if (this.race().bt) return this.packB(r, t);
-    const b = r.rec?.byteLength === REC && !r.recIn ? r.rec : new ArrayBuffer(REC), d = new DataView(b), l = r.nl, dt = l ? t - l[0] : 0; let vs = r.v, vx = 0, vy = 0; if (dt > .005) { const q = (r.prog - l[1]) / dt; if (Math.abs(q) < 400 && !r.out) { vs = q; vx = cl((r.x - l[2]) / dt, -120, 120); vy = cl((r.y - l[3]) / dt, -120, 120); } else if (r.out) vs = cl(q, -200, 300); } else if (l) return b; r.nl = [t, r.prog, r.x, r.y]; r.rec = b; r.recIn = false;
-    const D = r.dir, psi = r.out ? Math.atan2(D.x, D.z) : wrap(r.psi), th = r.out ? Math.asin(cl(D.y, -1, 1)) : r.th; d.setUint8(0, r.idx); d.setUint8(1, this.rid); d.setUint16(2, (r.out ? 1 : 0) | (r.done ? 2 : 0) | (r.resc > 0 ? 4 : 0)); d.setFloat32(4, t); d.setFloat32(8, r.prog);
+    const b = r.rec?.byteLength === REC && !r.recIn ? r.rec : new ArrayBuffer(REC), d = new DataView(b), l = r.nl, dt = l ? t - l[0] : 0; let vs = r.v, vx = 0, vy = 0; if (dt > .005) { const q = (r.prog - l[1]) / dt; if (Math.abs(q) < 400 && !r.out && l[4] === r.br) { vs = q; vx = cl((r.x - l[2]) / dt, -120, 120); vy = cl((r.y - l[3]) / dt, -120, 120); } else if (r.out) vs = cl(q, -200, 300); } else if (l) return b; r.nl = [t, r.prog, r.x, r.y, r.br]; r.rec = b; r.recIn = false;
+    const D = r.dir, psi = r.out ? Math.atan2(D.x, D.z) : wrap(r.psi), th = r.out ? Math.asin(cl(D.y, -1, 1)) : r.th; d.setUint8(0, r.idx); d.setUint8(1, this.rid); d.setUint16(2, (r.out ? 1 : 0) | (r.done ? 2 : 0) | (r.resc > 0 ? 4 : 0) | (r.br & 3) << 3); d.setFloat32(4, t); d.setFloat32(8, r.prog);
     [r.x * 100, r.y * 100, vs * 50, vx * 100, vy * 100, psi * 5000, th * 5000].forEach((v, i) => d.setInt16(12 + i * 2, cl(Math.round(v), -32768, 32767))); d.setUint16(26, cl(Math.round(r.v * 100), 0, 65535)); d.setInt8(28, cl(Math.round(r.steer * 60), -127, 127)); d.setInt8(29, r.dr); d.setUint8(30, r.lvl); d.setUint8(31, r.fe); TM.forEach((k, i) => d.setUint8(32 + i, cl(Math.ceil(r[k] * 20), 0, 255))); d.setUint8(47, Math.max(0, IT.indexOf(r.items[0] || ''))); d.setUint8(48, Math.max(0, IT.indexOf(r.items[1] || ''))); d.setFloat32(52, r.p.x); d.setFloat32(56, r.p.y); d.setFloat32(60, r.p.z); return b;
   }
   onState(buf, c) {
@@ -123,7 +123,7 @@ export class Net {
       const d = new DataView(buf, o, REC), r = R.racers[d.getUint8(0)]; if (!r || !r.remote || d.getUint8(1) !== this.rid || this.isHost && r.own !== c.pid) continue; const t = d.getFloat32(4), prog = d.getFloat32(8), p = [52, 56, 60].map(i => d.getFloat32(i)); if (!fin(t) || !fin(prog) || !p.every(fin) || r.nq && t <= r.nq.t || Math.abs(t - (this.raceTime() ?? 0)) > 20) continue;
       if (this.isHost) { r.rec = buf.slice(o, o + REC); r.recIn = true; } const g = (i, k) => d.getInt16(i) / k, fl = d.getUint16(2);
       if (R.bt) { if (p.some(q => Math.abs(q) > 2000)) continue; const V3 = r.p.constructor; r.nq = { t, p: new V3(...p), vel: new V3(g(12, 100), g(14, 100), g(16, 100)), yaw: g(18, 5000), th: g(20, 5000), yv: g(22, 5000), v: d.getUint16(26) / 100, steer: d.getInt8(28) / 60, dr: Math.sign(d.getInt8(29)), lvl: Math.min(3, d.getUint8(30)) }; r.bal = Math.min(5, d.getUint8(49)); r.ram = d.getUint8(50) / 20; r.resc = d.getUint8(51) / 20; } else
-      r.nq = { t, prog, x: g(12, 100), y: g(14, 100), vs: g(16, 50), vx: g(18, 100), vy: g(20, 100), psi: g(22, 5000), th: g(24, 5000), v: d.getUint16(26) / 100, steer: d.getInt8(28) / 60, dr: Math.sign(d.getInt8(29)), lvl: Math.min(3, d.getUint8(30)), out: !!(fl & 1), resc: !!(fl & 4), p };
+      r.nq = { t, prog, x: g(12, 100), y: g(14, 100), vs: g(16, 50), vx: g(18, 100), vy: g(20, 100), psi: g(22, 5000), th: g(24, 5000), v: d.getUint16(26) / 100, steer: d.getInt8(28) / 60, dr: Math.sign(d.getInt8(29)), lvl: Math.min(3, d.getUint8(30)), out: !!(fl & 1), resc: !!(fl & 4), br: Math.min(fl >> 3 & 3, R.track.forks.length), p };
       r.fe = Math.min(10, d.getUint8(31));
       TM.forEach((k, i) => { const v = d.getUint8(32 + i) / 20; if (k === 'spin' && v > r.spin + .3) r.spinD = v; r[k] = v; }); r.items = [IT[d.getUint8(47)], IT[d.getUint8(48)]].filter(Boolean);
     }

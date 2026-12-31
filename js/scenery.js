@@ -1,10 +1,10 @@
 // 空・海・浮島などの背景
-import * as THREE from '../lib/three.module.min.js?v=1.11.0';
-import { toon } from './model.js?v=1.11.0';
-import { FXU, mod, CR } from './track.js?v=1.11.0';
-import { Q, seg, det } from './quality.js?v=1.11.0';
-import { decor, tufts } from './decor.js?v=1.11.0';
-import { LANDS } from './lands.js?v=1.11.0';
+import * as THREE from '../lib/three.module.min.js?v=1.12.0';
+import { toon } from './model.js?v=1.12.0';
+import { FXU, mod, CR } from './track.js?v=1.12.0';
+import { Q, seg, det } from './quality.js?v=1.12.0';
+import { decor, tufts } from './decor.js?v=1.12.0';
+import { LANDS } from './lands.js?v=1.12.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 export function merge(parts) { // [geometry, color, matrix?]
@@ -48,8 +48,9 @@ export function clouds(tr, th, n, R) {
     fragmentShader: 'varying vec2 u; varying float s,d; uniform vec3 a,f; uniform float op; void main(){ vec2 p=(u*2.-1.)*vec2(1.7,1.); float k=0.; for(int i=0;i<5;i++){ float t=float(i); vec2 c=vec2(-1.+t*.5+.12*sin(s*40.+t*3.), -.12+.26*sin(s*20.+t*2.1)-.1*abs(t-2.)); float r=.34+.16*sin(s*33.+t*1.7); k=max(k,1.-smoothstep(r-.16,r,length(p-c))); } k*=smoothstep(-.62,-.3,p.y)*smoothstep(8.,40.,d); if(k<.02) discard; gl_FragColor=vec4(mix(mix(f,a,.35),a,smoothstep(-.4,.35,p.y)),k*op*(1.-smoothstep(700.,1300.,d)));\n#include <colorspace_fragment>\n }' })); m.frustumCulled = false; m.renderOrder = 2; return m;
 }
 export function scenery(scene, def, tr) {
-  const R = rng(def.id.length * 7919 + 31), th = def.th, id = def.id, G = Q.gfx, R2 = rng(4242), land = LANDS[id], kp = land?.keep; scene.add(G > 2 ? bakeSky(sky(th, id), id) : sky(th, ''), sea(th, id === 'forge', G > 2));
-  const clear = (p, r) => { if (kp && Math.hypot(p.x - kp[0], p.z - kp[1]) < kp[2] + r) return false; for (const c of tr.cuts) { const q = p.clone().sub(c.A), k = Math.min(c.len, Math.max(0, q.dot(c.d))); if (q.addScaledVector(c.d, -k).length() < r * 1.5 + CR + 8) return false; } for (let i = 0; i < tr.N; i += 5) { const q = tr.P[i], d = r + tr.W[i] + 9; if ((q.x - p.x) ** 2 + (q.z - p.z) ** 2 + ((q.y - p.y) * (q.y > p.y ? .9 : .55)) ** 2 < d * d) return false; } return true; };
+  const R = rng(def.id.length * 7919 + 31), th = def.th, id = def.id, G = Q.gfx, R2 = rng(4242), land = LANDS[id], kp = land?.keep; { const S = G > 2 ? bakeSky(sky(th, id), id) : sky(th, ''), W = sea(th, id === 'forge', G > 2); scene.add(S, W); if (tr.open) for (const [m, k] of [[S, 1], [W, 0]]) { const f = m.onBeforeRender; m.frustumCulled = false; m.onBeforeRender = (r, s, c, ...q) => { const e = c.matrixWorld.elements, w = m.matrixWorld.elements; w[12] = e[12]; w[14] = e[14]; if (k) w[13] = e[13]; f.call(m, r, s, c, ...q); }; } } // 1本道は長いので、空と海がカメラについてくる
+ 
+  const clear = (p, r) => { if (kp && Math.hypot(p.x - kp[0], p.z - kp[1]) < kp[2] + r) return false; for (const c of tr.cuts) { const q = p.clone().sub(c.A), k = Math.min(c.len, Math.max(0, q.dot(c.d))); if (q.addScaledVector(c.d, -k).length() < r * 1.5 + CR + 8) return false; } for (const F of tr.forks) for (let i = 0; i <= F.n; i += 5) if (F.P[i].distanceToSquared(p) < (r + F.W[i] + 9) ** 2) return false; for (let i = 0; i < tr.N; i += 5) { const q = tr.P[i], d = r + tr.W[i] + 9; if ((q.x - p.x) ** 2 + (q.z - p.z) ** 2 + ((q.y - p.y) * (q.y > p.y ? .9 : .55)) ** 2 < d * d) return false; } return true; };
   const kinds = []; const T = (h, c1, c2, sh = 0) => [[new THREE.CylinderGeometry(.22, .34, h * .5, seg(6)), c1, M(0, h * .25, 0)], ...(sh ? [0, 1, 2].map(i => [new THREE.ConeGeometry(1.5 - i * .35, 1.7, seg(8)), c2, M(0, h * .5 + i * .95, 0)]) : [[new THREE.IcosahedronGeometry(1.35, det(1)), c2, M(0, h * .75, 0)], [new THREE.IcosahedronGeometry(.9, det(1)), c2, M(.8, h * .6, .3)]])];
   const put = (list, x, y, z, s, ry = 0) => list.map(([g, c, m]) => [g, c, M(x, y, z, s, s, s, ry).multiply(m || new THREE.Matrix4())]);
   if (land) { kinds.push(...land.kinds({ R, tuft: (r, n) => G > 2 ? tufts(R2, r, n, id) : [] })); if (!def.rh) land.base?.({ scene, th, tr, R, G }); }
