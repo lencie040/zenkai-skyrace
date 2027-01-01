@@ -1,6 +1,6 @@
 // 全界級の操縦。通常の走者と同じ入力だけを返し、位置、速度、所持品は変更しない。
-import { clamp, mod, firePhase } from './track.js?v=1.14.0';
-import { forkAim, forkItems } from './forks.js?v=1.14.0';
+import { clamp, mod, firePhase } from './track.js?v=1.15.0';
+import { forkAim, forkItems } from './forks.js?v=1.15.0';
 
 const sq = x => x * x;
 const boostItem = i => i === 'boost' || i === 'triple' || i === 'cape' || i === 'star';

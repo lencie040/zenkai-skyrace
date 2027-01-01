@@ -1,18 +1,18 @@
-import {submit, settings as skySettings, record as skyRecord} from './sky-link.mjs?v=1.14.0';
+import {submit, settings as skySettings, record as skyRecord} from './sky-link.mjs?v=1.15.0';
 // 画面：タイトル、キャラ選択、コース選択、読み込み、一時停止、結果、あそびかた、設定
-import * as THREE from '../lib/three.module.min.js?v=1.14.0';
-import { CHARS, CHAR, STAT_NAMES, ITEMS, ICON } from './chars.js?v=1.14.0';
-import { STAGES, CUPS, WORLDS, cupW, stageW, stageOf, keyOf, nameR } from './stages.js?v=1.14.0';
-import { ARENAS, plan } from './arenas.js?v=1.14.0';
-import { TIMES } from './battle.js?v=1.14.0';
-import { BUNI, BW } from './bitems.js?v=1.14.0';
-import { Track } from './track.js?v=1.14.0';
-import { CLASSES, CPUS } from './racer.js?v=1.14.0';
-import { CharModel, loadChar, TOON } from './model.js?v=1.14.0';
-import { fmt, esc } from './hud.js?v=1.14.0';
-import { LEVELS } from './quality.js?v=1.14.0';
-import { getGhost, putGhost } from './ghost.js?v=1.14.0';
-import { PASS, lockOf, goalOf, cleared, isOpen, topCpu, finish, left, winCpu } from './unlock.js?v=1.14.0';
+import * as THREE from '../lib/three.module.min.js?v=1.15.0';
+import { CHARS, CHAR, STAT_NAMES, ITEMS, ICON } from './chars.js?v=1.15.0';
+import { STAGES, CUPS, WORLDS, cupW, stageW, stageOf, keyOf, nameR } from './stages.js?v=1.15.0';
+import { ARENAS, plan } from './arenas.js?v=1.15.0';
+import { TIMES } from './battle.js?v=1.15.0';
+import { BUNI, BW } from './bitems.js?v=1.15.0';
+import { Track } from './track.js?v=1.15.0';
+import { CLASSES, CPUS } from './racer.js?v=1.15.0';
+import { CharModel, loadChar, TOON } from './model.js?v=1.15.0';
+import { fmt, esc } from './hud.js?v=1.15.0';
+import { LEVELS } from './quality.js?v=1.15.0';
+import { getGhost, putGhost } from './ghost.js?v=1.15.0';
+import { PASS, lockOf, goalOf, cleared, isOpen, topCpu, finish, left, winCpu } from './unlock.js?v=1.15.0';
 const $ = s => document.querySelector(s), ui = $('#ui'), PTS = [15, 12, 10, 8, 6, 4, 2, 1], V = (x, y, z) => new THREE.Vector3(x, y, z);
 const S = b => `<svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${b}</svg>`;
 const IC = {
@@ -22,7 +22,7 @@ const IC = {
 };
 const seg = (a, L, v, dis = '') => `<div class="seg">${L.map((n, i) => `<button data-a="${a}" data-i="${i}" aria-pressed="${i === v}"${dis}>${n}</button>`).join('')}</div>`, press = (q, f) => ui.querySelectorAll(q).forEach(b => b.setAttribute('aria-pressed', f(b)));
 export const lapT = s => s.open ? '1本道' : `${s.laps}周`; // 周回数の書き方
-export const photo = s => `<img class="ph${s.mir ? ' mir' : ''}" src="assets/stage/${s.id}.webp" alt="">`, mr = s => s.mir ? '<i class="mr">ミラー</i>' : '', diff = s => `<span class="df" aria-label="むずかしさ ${s.diff}">${'★'.repeat(s.diff)}<i>${'★'.repeat(4 - s.diff)}</i></span>`;
+export const photo = s => `<img class="ph${s.mir ? ' mir' : ''}" src="assets/stage/${s.id}.webp" alt="">`, mr = s => s.mir ? '<i class="mr">ミラー</i>' : '', diff = s => `<span class="df" aria-label="むずかしさ ${s.diff}">${'★'.repeat(s.diff)}<i>${'★'.repeat(5 - s.diff)}</i></span>`;
 // かさね太鼓「封印ノーツ」の赤い粒、横線、崩れた四角い縁を、超過したマスだけに重ねる。
 function statBar(value) {
   const extra = Math.max(0, Math.min(10, value - 10));

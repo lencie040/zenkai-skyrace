@@ -1,10 +1,10 @@
 // 空・海・浮島などの背景
-import * as THREE from '../lib/three.module.min.js?v=1.14.0';
-import { toon } from './model.js?v=1.14.0';
-import { FXU, mod, CR } from './track.js?v=1.14.0';
-import { Q, seg, det } from './quality.js?v=1.14.0';
-import { decor, tufts } from './decor.js?v=1.14.0';
-import { LANDS } from './lands.js?v=1.14.0';
+import * as THREE from '../lib/three.module.min.js?v=1.15.0';
+import { toon } from './model.js?v=1.15.0';
+import { FXU, mod, CR } from './track.js?v=1.15.0';
+import { Q, seg, det } from './quality.js?v=1.15.0';
+import { decor, tufts } from './decor.js?v=1.15.0';
+import { LANDS } from './lands.js?v=1.15.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 export function merge(parts) { // [geometry, color, matrix?]

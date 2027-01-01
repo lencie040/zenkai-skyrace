@@ -1,13 +1,13 @@
 // 鍵界の大宝物庫・機界の歯車工場・劇界の大舞台（第2界「きわみの杯」）の景色と、その3コースだけのしかけ
-import * as THREE from '../lib/three.module.min.js?v=1.14.0';
-import { toon } from './model.js?v=1.14.0';
-import { FXU, mod, clamp } from './track.js?v=1.14.0';
-import { matAdd } from './fx.js?v=1.14.0';
-import { merge, M } from './scenery.js?v=1.14.0';
-import { put, cyl, cone, box, ball, gear } from './decor.js?v=1.14.0';
-import { ring } from './lands3.js?v=1.14.0';
-import { nub, cylZ, torX, face, starG } from './lands6.js?v=1.14.0';
-import { seg } from './quality.js?v=1.14.0';
+import * as THREE from '../lib/three.module.min.js?v=1.15.0';
+import { toon } from './model.js?v=1.15.0';
+import { FXU, mod, clamp } from './track.js?v=1.15.0';
+import { matAdd } from './fx.js?v=1.15.0';
+import { merge, M } from './scenery.js?v=1.15.0';
+import { put, cyl, cone, box, ball, gear } from './decor.js?v=1.15.0';
+import { ring } from './lands3.js?v=1.15.0';
+import { nub, cylZ, torX, face, starG } from './lands6.js?v=1.15.0';
+import { seg } from './quality.js?v=1.15.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, OUT = '\n#include <colorspace_fragment>\n', GO = 0x12d88a, NO = 0xff2a5a;
 const torZ = (r, t, c, x = 0, y = 0, z = 0, n = 26, arc = TAU) => [new THREE.TorusGeometry(r, t, 7, seg(n), arc), c, M(x, y, z)];
 const gem = (r, c, x = 0, y = 0, z = 0) => [new THREE.OctahedronGeometry(r), c, M(x, y, z, 1, 1.25, 1)];

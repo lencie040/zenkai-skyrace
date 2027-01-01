@@ -1,20 +1,21 @@
-// お菓子の空・墓場・氷の谷の景色と、その3コースだけのしかけの見た目（古樹の森・雷の宮・舞踏城は lands2.js、月見の里・大時計・聖宮は lands3.js、第2界は lands4.js 〜 lands7.js、第3界は lands8.js 〜 lands10.js）
-import * as THREE from '../lib/three.module.min.js?v=1.14.0';
-import { toon } from './model.js?v=1.14.0';
-import { FXU } from './track.js?v=1.14.0';
-import { matAdd } from './fx.js?v=1.14.0';
-import { merge, M, rock } from './scenery.js?v=1.14.0';
-import { put, cyl, cone, box, ball as orb, tower } from './decor.js?v=1.14.0';
-import { Q, seg } from './quality.js?v=1.14.0';
-import { LANDS2 } from './lands2.js?v=1.14.0';
-import { LANDS3 } from './lands3.js?v=1.14.0';
-import { LANDS4 } from './lands4.js?v=1.14.0';
-import { LANDS5 } from './lands5.js?v=1.14.0';
-import { LANDS6 } from './lands6.js?v=1.14.0';
-import { LANDS7 } from './lands7.js?v=1.14.0';
-import { LANDS8 } from './lands8.js?v=1.14.0';
-import { LANDS9 } from './lands9.js?v=1.14.0';
-import { LANDS10 } from './lands10.js?v=1.14.0';
+// お菓子の空・墓場・氷の谷の景色と、その3コースだけのしかけの見た目（古樹の森・雷の宮・舞踏城は lands2.js、月見の里・大時計・聖宮は lands3.js、第2界は lands4.js 〜 lands7.js、第3界は lands8.js 〜 lands11.js）
+import * as THREE from '../lib/three.module.min.js?v=1.15.0';
+import { toon } from './model.js?v=1.15.0';
+import { FXU } from './track.js?v=1.15.0';
+import { matAdd } from './fx.js?v=1.15.0';
+import { merge, M, rock } from './scenery.js?v=1.15.0';
+import { put, cyl, cone, box, ball as orb, tower } from './decor.js?v=1.15.0';
+import { Q, seg } from './quality.js?v=1.15.0';
+import { LANDS2 } from './lands2.js?v=1.15.0';
+import { LANDS3 } from './lands3.js?v=1.15.0';
+import { LANDS4 } from './lands4.js?v=1.15.0';
+import { LANDS5 } from './lands5.js?v=1.15.0';
+import { LANDS6 } from './lands6.js?v=1.15.0';
+import { LANDS7 } from './lands7.js?v=1.15.0';
+import { LANDS8 } from './lands8.js?v=1.15.0';
+import { LANDS9 } from './lands9.js?v=1.15.0';
+import { LANDS10 } from './lands10.js?v=1.15.0';
+import { LANDS11 } from './lands11.js?v=1.15.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, OUT = '\n#include <colorspace_fragment>\n';
 const ring = (n, r, f, a0 = 0) => Array.from({ length: n }, (_, i) => { const a = a0 + i / n * TAU; return f(Math.cos(a) * r, Math.sin(a) * r, a, i); }).flat();
 
@@ -141,7 +142,7 @@ export const LANDS = {
       }
     },
   },
-  ...LANDS2, ...LANDS3, ...LANDS4, ...LANDS5, ...LANDS6, ...LANDS7, ...LANDS8, ...LANDS9, ...LANDS10,
+  ...LANDS2, ...LANDS3, ...LANDS4, ...LANDS5, ...LANDS6, ...LANDS7, ...LANDS8, ...LANDS9, ...LANDS10, ...LANDS11,
 };
 
 // ---- しかけの見た目 ----
