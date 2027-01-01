@@ -44,8 +44,8 @@ test('別の道にいる人どうし・物どうしは、出会わない', () =>
   assert.ok(!t.sees({ s, br: F.i })); assert.ok(t.on(F.i, () => t.sees({ s, br: F.i }))); assert.ok(t.sees({ s: F.a - 20, br: 0 }));
 });
 
-test('どのキャラも、結晶と逆風の道で使えるアイテムか固有アイテムを持つ', () => {
-  for (const k of ['seal', 'gust']) for (const ch of CHARS) assert.ok([...ch.pool, 'uni'].some(i => useful(k, i, { ch })), ch.name + ' ' + k);
+test('どのキャラも、結晶・逆風・番人の道で使えるアイテムか固有アイテムを持つ', () => {
+  for (const k of ['seal', 'gust', 'guard']) for (const ch of CHARS) assert.ok([...ch.pool, 'uni'].some(i => useful(k, i, { ch })), ch.name + ' ' + k);
 });
 
 test('リズムモードと闘技場のコースも、分かれ道なしとして扱える', async () => {

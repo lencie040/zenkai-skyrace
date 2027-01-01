@@ -1,13 +1,13 @@
 // 風界のたこあげ街道・翠界の大滝めぐり・銀界のすべり坂（第3界「みちの杯」）の景色と、その3コースだけのしかけ
-import * as THREE from '../lib/three.module.min.js?v=1.12.0';
-import { toon } from './model.js?v=1.12.0';
-import { FXU, mod, clamp } from './track.js?v=1.12.0';
-import { matAdd } from './fx.js?v=1.12.0';
-import { merge, M } from './scenery.js?v=1.12.0';
-import { put, cyl, cone, box, ball, tree } from './decor.js?v=1.12.0';
-import { ring } from './lands3.js?v=1.12.0';
-import { nub, cylZ, torX, face, starG } from './lands6.js?v=1.12.0';
-import { seg } from './quality.js?v=1.12.0';
+import * as THREE from '../lib/three.module.min.js?v=1.13.0';
+import { toon } from './model.js?v=1.13.0';
+import { FXU, mod, clamp } from './track.js?v=1.13.0';
+import { matAdd } from './fx.js?v=1.13.0';
+import { merge, M } from './scenery.js?v=1.13.0';
+import { put, cyl, cone, box, ball, tree } from './decor.js?v=1.13.0';
+import { ring } from './lands3.js?v=1.13.0';
+import { nub, cylZ, torX, face, starG } from './lands6.js?v=1.13.0';
+import { seg } from './quality.js?v=1.13.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, OUT = '\n#include <colorspace_fragment>\n';
 const rotZ = (list, q) => list.map(([g, c, m]) => [g, c, new THREE.Matrix4().makeRotationZ(q).multiply(m || new THREE.Matrix4())]);
 const torZ = (r, t, c, x = 0, y = 0, z = 0, n = 26, arc = TAU) => [new THREE.TorusGeometry(r, t, 7, seg(n), arc), c, M(x, y, z)];

@@ -1,9 +1,9 @@
 // アイテムと、キャラクターごとの固有アイテム
-import * as THREE from '../lib/three.module.min.js?v=1.12.0';
-import { ITEMS } from './chars.js?v=1.12.0';
-import { clamp, damp, mod, lerp } from './track.js?v=1.12.0';
-import { K, matAdd } from './fx.js?v=1.12.0';
-import { toon } from './model.js?v=1.12.0';
+import * as THREE from '../lib/three.module.min.js?v=1.13.0';
+import { ITEMS } from './chars.js?v=1.13.0';
+import { clamp, damp, mod, lerp } from './track.js?v=1.13.0';
+import { K, matAdd } from './fx.js?v=1.13.0';
+import { toon } from './model.js?v=1.13.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), v0 = V(), M4 = new THREE.Matrix4();
 const starShape = (r, n = 5, k = .5) => { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI + Math.PI / 2, q = i % 2 ? r * k : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } return new THREE.ExtrudeGeometry(s, { depth: r * .25, bevelEnabled: true, bevelSize: r * .08, bevelThickness: r * .08, bevelSegments: 1 }).center(); };
 export const makeTrain = (cars = 1, cols = ['#5fc4c6', '#ffd9ec', '#ffe08a']) => { // 夢の列車
@@ -55,7 +55,7 @@ export class Items {
   kill(id) { const e = this.ents.find(e => e.nid === id); if (!e) return; e.life = 0; this.race.fx.burst(e.obj.position, { n: 18, color: [e.col, 0xffffff], speed: 18, size: 1.6, life: .5, k: K.star }); }
   fire(r, it, back) { const tr = this.race.track, was = this.own; this.own = r; try { tr.on(r.br, () => this.fire1(r, it, back)); } finally { this.own = was; } }
   fire1(r, it, back) {
-    const R = this.race, fx = R.fx; r.cast = .45; R.on('use', r, it);
+    const R = this.race, fx = R.fx; r.cast = .45; R.on('use', r, it); R.lull?.(r, it);
     const ahead = R.racers.filter(o => o !== r && !o.done && o.prog > r.prog);
     if (it === 'boost' || it === 'triple') r.boost(it === 'boost' ? 1.5 : 1.15, 1.36);
     else if (it === 'cape') { r.cape = 5; r.boost(.5, 1.25); fx.ring(r.p, r.dir, 0x7dffb8, 2, 9, .45); }

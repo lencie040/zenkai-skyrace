@@ -1,18 +1,18 @@
-import {submit, settings as skySettings, record as skyRecord} from './sky-link.mjs?v=1.12.0';
+import {submit, settings as skySettings, record as skyRecord} from './sky-link.mjs?v=1.13.0';
 // 画面：タイトル、キャラ選択、コース選択、読み込み、一時停止、結果、あそびかた、設定
-import * as THREE from '../lib/three.module.min.js?v=1.12.0';
-import { CHARS, CHAR, STAT_NAMES, ITEMS, ICON } from './chars.js?v=1.12.0';
-import { STAGES, CUPS, WORLDS, cupW, stageW, stageOf, keyOf, nameR } from './stages.js?v=1.12.0';
-import { ARENAS, plan } from './arenas.js?v=1.12.0';
-import { TIMES } from './battle.js?v=1.12.0';
-import { BUNI, BW } from './bitems.js?v=1.12.0';
-import { Track } from './track.js?v=1.12.0';
-import { CLASSES, CPUS } from './racer.js?v=1.12.0';
-import { CharModel, loadChar, TOON } from './model.js?v=1.12.0';
-import { fmt, esc } from './hud.js?v=1.12.0';
-import { LEVELS } from './quality.js?v=1.12.0';
-import { getGhost, putGhost } from './ghost.js?v=1.12.0';
-import { PASS, lockOf, goalOf, cleared, isOpen, topCpu, finish, left, winCpu } from './unlock.js?v=1.12.0';
+import * as THREE from '../lib/three.module.min.js?v=1.13.0';
+import { CHARS, CHAR, STAT_NAMES, ITEMS, ICON } from './chars.js?v=1.13.0';
+import { STAGES, CUPS, WORLDS, cupW, stageW, stageOf, keyOf, nameR } from './stages.js?v=1.13.0';
+import { ARENAS, plan } from './arenas.js?v=1.13.0';
+import { TIMES } from './battle.js?v=1.13.0';
+import { BUNI, BW } from './bitems.js?v=1.13.0';
+import { Track } from './track.js?v=1.13.0';
+import { CLASSES, CPUS } from './racer.js?v=1.13.0';
+import { CharModel, loadChar, TOON } from './model.js?v=1.13.0';
+import { fmt, esc } from './hud.js?v=1.13.0';
+import { LEVELS } from './quality.js?v=1.13.0';
+import { getGhost, putGhost } from './ghost.js?v=1.13.0';
+import { PASS, lockOf, goalOf, cleared, isOpen, topCpu, finish, left, winCpu } from './unlock.js?v=1.13.0';
 const $ = s => document.querySelector(s), ui = $('#ui'), PTS = [15, 12, 10, 8, 6, 4, 2, 1], V = (x, y, z) => new THREE.Vector3(x, y, z);
 const S = b => `<svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${b}</svg>`;
 const IC = {
@@ -114,7 +114,7 @@ export const menuUI = {
   // ---- コース ----
   // 地図と全長（一度つくったら使い回す）
   course(def) {
-    const C = this.crs ||= {}; const K = keyOf(def); if (C[K]) return C[K]; const t = new Track(def), P = t.P; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of [...P, ...t.forks.flatMap(F => F.P)]) { a = Math.min(a, -p.x); b = Math.max(b, -p.x); c = Math.min(c, -p.z); d = Math.max(d, -p.z); } const m = 50, ln2 = L => `M${L.filter((_, i) => i % 3 === 0).map(p => `${-p.x | 0} ${-p.z | 0}`).join('L')}`, D = t.open ? ln2([...P.slice(t.brk + 1 + Math.round(80 / t.ds)), ...P.slice(0, Math.round((t.goal + 40) / t.ds))]) : ln2(P) + 'Z', FK = t.forks.map(F => ln2(F.P)).join(''), ln = t.cuts.map(q => `M${-q.A.x | 0} ${-q.A.z | 0}L${-q.B.x | 0} ${-q.B.z | 0}`).join(''), w = Math.max(b - a, d - c) / 30;
+    const C = this.crs ||= {}; const K = keyOf(def); if (C[K]) return C[K]; const t = new Track(def), P = t.P; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of [...P, ...t.forks.flatMap(F => F.P)]) { a = Math.min(a, -p.x); b = Math.max(b, -p.x); c = Math.min(c, -p.z); d = Math.max(d, -p.z); } const ln2 = L => `M${L.filter((_, i) => i % 3 === 0).map(p => `${-p.x | 0} ${-p.z | 0}`).join('L')}`, D = t.open ? ln2([...P.slice(t.brk + 1 + Math.round(80 / t.ds)), ...P.slice(0, Math.round((t.goal + 40) / t.ds))]) : ln2(P) + 'Z', FK = t.forks.map(F => ln2(F.P)).join(''), ln = t.cuts.map(q => `M${-q.A.x | 0} ${-q.A.z | 0}L${-q.B.x | 0} ${-q.B.z | 0}`).join(''), w = Math.max(b - a, d - c) / 30, m = Math.max(50, w * 1.9);
     const E = t.open && t.pos(t.goal, 0, 0); return C[K] = { L: t.open ? t.goal : t.L, forks: t.forks.length, svg: `<svg viewBox="${a - m} ${c - m} ${b - a + m * 2} ${d - c + m * 2}" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${ln}" stroke="#1c9a5b" stroke-width="${w * .7}" stroke-dasharray="${w * 1.3} ${w * 1.5}"/>${FK ? `<path d="${FK}" stroke="#1c2350" stroke-width="${w * 2.1}"/><path d="${FK}" stroke="#ff7a2a" stroke-width="${w * 1.2}"/>` : ''}<path d="${D}" stroke="#1c2350" stroke-width="${w * 2}"/><path d="${D}" stroke="#fff" stroke-width="${w}"/><circle cx="${-P[0].x | 0}" cy="${-P[0].z | 0}" r="${w * 1.5}" fill="#ffd34d" stroke="#1c2350" stroke-width="${w * .5}"/>${E ? `<circle cx="${-E.x | 0}" cy="${-E.z | 0}" r="${w * 1.5}" fill="#ff3a5a" stroke="#1c2350" stroke-width="${w * .5}"/>` : ''}</svg>` };
   },
   stage() {

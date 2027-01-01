@@ -1,12 +1,12 @@
 // 音界の空中楽団・書界の大図書館・鏡界の万華宮（第2界「しらべの杯」）の景色と、その3コースだけのしかけ
-import * as THREE from '../lib/three.module.min.js?v=1.12.0';
-import { toon } from './model.js?v=1.12.0';
-import { FXU, mod } from './track.js?v=1.12.0';
-import { matAdd } from './fx.js?v=1.12.0';
-import { merge, M, rock } from './scenery.js?v=1.12.0';
-import { put, cyl, cone, box, ball } from './decor.js?v=1.12.0';
-import { ring, blob, disk } from './lands3.js?v=1.12.0';
-import { seg } from './quality.js?v=1.12.0';
+import * as THREE from '../lib/three.module.min.js?v=1.13.0';
+import { toon } from './model.js?v=1.13.0';
+import { FXU, mod } from './track.js?v=1.13.0';
+import { matAdd } from './fx.js?v=1.13.0';
+import { merge, M, rock } from './scenery.js?v=1.13.0';
+import { put, cyl, cone, box, ball } from './decor.js?v=1.13.0';
+import { ring, blob, disk } from './lands3.js?v=1.13.0';
+import { seg } from './quality.js?v=1.13.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, OUT = '\n#include <colorspace_fragment>\n';
 const nub = (r, c, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) => [new THREE.IcosahedronGeometry(r, r < .3 ? 0 : 1), c, M(x, y, z, sx, sy, sz)];
 const cylZ = (r0, r1, h, c, x = 0, y = 0, z = 0, n = 14) => [new THREE.CylinderGeometry(r0, r1, h, n < 7 ? n : seg(n)).rotateX(Math.PI / 2), c, M(x, y, z)];

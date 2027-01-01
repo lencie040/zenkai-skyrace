@@ -1,24 +1,24 @@
 // 画面の流れ：タイトル → キャラ選択 → コース選択 → レース → 結果
-import * as THREE from '../lib/three.module.min.js?v=1.12.0';
-import { KIND } from './forks.js?v=1.12.0';
-import { CHAR, ITEMS } from './chars.js?v=1.12.0';
-import { stageOf, keyOf } from './stages.js?v=1.12.0';
-import { Race } from './race.js?v=1.12.0';
-import { Battle } from './battle.js?v=1.12.0';
-import { Rhythm } from './rhythm.js?v=1.12.0';
-import { ARENAS } from './arenas.js?v=1.12.0';
-import { BASE } from './racer.js?v=1.12.0';
-import { Hud, fmt, who } from './hud.js?v=1.12.0';
-import { Input } from './input.js?v=1.12.0';
-import { Audio } from './audio.js?v=1.12.0';
-import { Q, pixels, minPixels } from './quality.js?v=1.12.0';
-import { Post } from './post.js?v=1.12.0';
-import { menuUI } from './menu.js?v=1.12.0';
-import { roomUI } from './room.js?v=1.12.0';
-import { rhUI } from './rmenu.js?v=1.12.0';
-import { Nav } from './nav.js?v=1.12.0';
-import { migrate } from './unlock.js?v=1.12.0';
-import { getGhost } from './ghost.js?v=1.12.0';
+import * as THREE from '../lib/three.module.min.js?v=1.13.0';
+import { KIND } from './forks.js?v=1.13.0';
+import { CHAR, ITEMS } from './chars.js?v=1.13.0';
+import { stageOf, keyOf } from './stages.js?v=1.13.0';
+import { Race } from './race.js?v=1.13.0';
+import { Battle } from './battle.js?v=1.13.0';
+import { Rhythm } from './rhythm.js?v=1.13.0';
+import { ARENAS } from './arenas.js?v=1.13.0';
+import { BASE } from './racer.js?v=1.13.0';
+import { Hud, fmt, who } from './hud.js?v=1.13.0';
+import { Input } from './input.js?v=1.13.0';
+import { Audio } from './audio.js?v=1.13.0';
+import { Q, pixels, minPixels } from './quality.js?v=1.13.0';
+import { Post } from './post.js?v=1.13.0';
+import { menuUI } from './menu.js?v=1.13.0';
+import { roomUI } from './room.js?v=1.13.0';
+import { rhUI } from './rmenu.js?v=1.13.0';
+import { Nav } from './nav.js?v=1.13.0';
+import { migrate } from './unlock.js?v=1.13.0';
+import { getGhost } from './ghost.js?v=1.13.0';
 const $ = s => document.querySelector(s), ui = $('#ui'), KEY = 'zenkai-skyrace';
 
 class App {
@@ -88,6 +88,9 @@ class App {
       case 'smashS': S.play('chime'); h.msg('結晶をこわした！'); break; case 'sealgo': if (me) S.play('boost'); break; case 'forkfit': if (me) { S.play('chime'); S.play('boost'); h.msg('穴をぬけた！', '神わざ！'); } break; case 'sealbonk': if (me) h.msg('結晶にぶつかった！', '攻撃アイテムか、動く穴で突破', true); break;
       case 'netguard': if (me) { S.play('guard'); S.play('boost'); h.msg('雷をはじいた！'); } break; case 'netbonk': if (me) h.msg('びりびり…！', '守りのアイテムか、動く穴で突破', true); break;
       case 'gustin': if (me) h.msg('逆風で失速！', '加速アイテム、羽、緑の輪で進もう', true); break; case 'gring': if (me) S.play('dr3'); break;
+      case 'lull': if (me) { S.play('chime'); h.msg('番人が眠った！', 'いまのうちに進もう'); } break; case 'caught': if (me) h.msg('見つかった！', 'じゃまアイテムで眠らせるか、目を閉じた時に', true); break; case 'blink': if (me) { S.play('chime'); S.play('boost'); h.msg('見られずにぬけた！', '神わざ！'); } break;
+      case 'nectar': if (me) { S.play('boost'); h.msg('巣の門をぬけた！'); } break; case 'sticky': if (me) h.msg('みつでべたべた…', '', true); break; case 'bee': if (me) h.msg('はちにさされた！', '', true); break; case 'snip': if (me) { S.play('chime'); S.play('boost'); h.msg('はさみをくぐった！'); } break; case 'snipped': if (me) h.msg('ちょきん！', 'はさみに当たった', true); break; case 'tsuru': if (me) h.msg('折り鶴にぶつかった！', '', true); break;
+      case 'hanabi': if (me) { S.play('chime'); S.play('boost'); h.msg('たまや！', '花火の中をぬけて大加速'); } break; case 'burnt': if (me) h.msg('花火にふれた！', '', true); break; case 'nezu': if (me) h.msg('ねずみ花火に当たった！', '', true); break;
       case 'splash': if (me) { S.play('boost'); h.msg('水のカーテンをぬけた！'); } break; case 'soak': if (me) h.msg('滝にのまれた…', '', true); break; case 'kite': if (me) h.msg('たこにからまった！', '', true); break; case 'orb': if (me) h.msg('銀の玉にぶつかった！', '', true); break;
       case 'squeeze': if (me) { S.play('chime'); S.play('boost'); h.msg('しぼりたて！', 'しずくを集めて大加速'); } break; case 'sour': if (me) h.msg('すっぱい！', '', true); break; case 'juice': if (me) { S.play('boost'); h.msg('果汁の風！'); } break;
       case 'rewind': snd('rewind'); if (me) h.msg('時間が巻き戻る…！', '', true); break; case 'freeze': snd('freeze'); if (me) h.msg('時が止まった！'); break; case 'swap': if (a.human) h.msg(`${who(r)}と入れ替わった！`); break; case 'drop': if (a.human) h.msg('上から落ちてくる！', '', true); break;

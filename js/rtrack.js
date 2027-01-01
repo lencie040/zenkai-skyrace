@@ -1,8 +1,8 @@
 // リズムモードの一本道：曲の強弱と音の高さから、曲がりと上り下りを決める
-import * as THREE from '../lib/three.module.min.js?v=1.12.0';
-import { Track, FXU, clamp, smooth } from './track.js?v=1.12.0';
-import { seg, Q } from './quality.js?v=1.12.0';
-import { energy, RW, RH } from './songs.js?v=1.12.0';
+import * as THREE from '../lib/three.module.min.js?v=1.13.0';
+import { Track, FXU, clamp, smooth } from './track.js?v=1.13.0';
+import { seg, Q } from './quality.js?v=1.13.0';
+import { energy, RW, RH } from './songs.js?v=1.13.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), END = '\n#include <colorspace_fragment>\n';
 export const RU = { uB: { value: 0 }, uH: { value: 0 }, uE: { value: new Float32Array(8) }, uS: { value: 0 } }; // uB=拍、uH=盛り上がり、uE=音の帯ごとの強さ、uS=自分の位置
 export const S0 = 80;

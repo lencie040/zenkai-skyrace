@@ -1,17 +1,17 @@
 // オンライン対戦の画面：入口、部屋、メニュー、結果
-import { CHARS, CHAR } from './chars.js?v=1.12.0';
-import { STAGES, stageOf, WORLDS, stageW } from './stages.js?v=1.12.0';
-import { lockOf, isOpen } from './unlock.js?v=1.12.0';
-import { ARENAS } from './arenas.js?v=1.12.0';
-import { TIMES } from './battle.js?v=1.12.0';
-import { photo, mr } from './menu.js?v=1.12.0';
-import { CLASSES, CPUS } from './racer.js?v=1.12.0';
-import { Net, why, cleanName } from './net.js?v=1.12.0';
-import { esc, fmt, who } from './hud.js?v=1.12.0';
+import { CHARS, CHAR } from './chars.js?v=1.13.0';
+import { STAGES, stageOf, WORLDS, stageW } from './stages.js?v=1.13.0';
+import { lockOf, isOpen } from './unlock.js?v=1.13.0';
+import { ARENAS } from './arenas.js?v=1.13.0';
+import { TIMES } from './battle.js?v=1.13.0';
+import { photo, mr } from './menu.js?v=1.13.0';
+import { CLASSES, CPUS } from './racer.js?v=1.13.0';
+import { Net, why, cleanName } from './net.js?v=1.13.0';
+import { esc, fmt, who } from './hud.js?v=1.13.0';
 const ui = document.getElementById('ui'), $t = () => document.getElementById('touch');
 const opts = (L, v) => L.map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${n}</option>`).join(''), full = c => c.name === 'ルミフィア' || c.name === 'レンシェー' ? `${c.name}（${c.title}）` : c.name;
 
-import {profile,beginRating,finishRating} from './sky-link.mjs?v=1.12.0';
+import {profile,beginRating,finishRating} from './sky-link.mjs?v=1.13.0';
 export const roomUI = {
   showRating(n,box){
     if(!box)return
