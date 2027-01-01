@@ -1,8 +1,8 @@
 // タイムアタックのゴースト：走りを0.1秒ごとに記録し、半透明のキャラで再生する
-import * as THREE from '../lib/three.module.min.js?v=1.15.0';
-import { CharModel, loadChar, charLod, toon } from './model.js?v=1.15.0';
-import { SCALE, BASE } from './racer.js?v=1.15.0';
-import { smooth, clamp } from './track.js?v=1.15.0';
+import * as THREE from '../lib/three.module.min.js?v=1.15.1';
+import { CharModel, loadChar, charLod, toon } from './model.js?v=1.15.1';
+import { SCALE, BASE } from './racer.js?v=1.15.1';
+import { smooth, clamp } from './track.js?v=1.15.1';
 const STEP = .1, W = 8, PM = 16, QM = 32767, MAXN = 6000, KEY = 'zenkai-skyrace-ghost-', V = () => new THREE.Vector3(), v1 = V(), v2 = V(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
 const BOOST = 1, DRIFT = 2, HURT = 4, TRICK = 8;
 

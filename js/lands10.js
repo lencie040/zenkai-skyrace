@@ -1,13 +1,13 @@
 // 泡界のシャボン工房・磁界の大じしゃく実験場・電界のネオン都市（第3界「ひらめきの杯」）の景色と、その3コースだけのしかけ
-import * as THREE from '../lib/three.module.min.js?v=1.15.0';
-import { toon } from './model.js?v=1.15.0';
-import { FXU, mod, clamp, smooth } from './track.js?v=1.15.0';
-import { merge, M } from './scenery.js?v=1.15.0';
-import { put, cyl, cone, box, ball, tree } from './decor.js?v=1.15.0';
-import { ring } from './lands3.js?v=1.15.0';
-import { cylZ, torX, face } from './lands6.js?v=1.15.0';
-import { flyer } from './lands9.js?v=1.15.0';
-import { seg } from './quality.js?v=1.15.0';
+import * as THREE from '../lib/three.module.min.js?v=1.15.1';
+import { toon } from './model.js?v=1.15.1';
+import { FXU, mod, clamp, smooth } from './track.js?v=1.15.1';
+import { merge, M } from './scenery.js?v=1.15.1';
+import { put, cyl, cone, box, ball, tree } from './decor.js?v=1.15.1';
+import { ring } from './lands3.js?v=1.15.1';
+import { cylZ, torX, face } from './lands6.js?v=1.15.1';
+import { flyer } from './lands9.js?v=1.15.1';
+import { seg } from './quality.js?v=1.15.1';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, OUT = '\n#include <colorspace_fragment>\n', WHT = '#ffffff', GO = 0x12d88a, WARN = 0xffc81e;
 const torZ = (r, t, c, x = 0, y = 0, z = 0, n = 26, arc = TAU) => [new THREE.TorusGeometry(r, t, 7, seg(n), arc), c, M(x, y, z)];
 const rotZ = (list, a) => { const m = new THREE.Matrix4().makeRotationZ(a); return list.map(([g, c, q]) => [g, c, q ? m.clone().multiply(q) : m.clone()]); };

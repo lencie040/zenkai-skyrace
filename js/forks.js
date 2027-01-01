@@ -1,9 +1,9 @@
 // 分かれ道：片方はいつもの道、もう片方は「持っているアイテムしだい」の難しい近い道
 // 道の形は track.js の makeFork、どちらへ入ったかの判定は racer.js の fork()。ここには、しかけ・看板・CPUの判断を置く
-import * as THREE from '../lib/three.module.min.js?v=1.15.0';
-import { toon } from './model.js?v=1.15.0';
-import { FXU, mod, clamp, smooth } from './track.js?v=1.15.0';
-import { ICON } from './chars.js?v=1.15.0';
+import * as THREE from '../lib/three.module.min.js?v=1.15.1';
+import { toon } from './model.js?v=1.15.1';
+import { FXU, mod, clamp, smooth } from './track.js?v=1.15.1';
+import { ICON } from './chars.js?v=1.15.1';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, GO = 0x12e88a, OUT = '\n#include <colorspace_fragment>\n', FONT = '"M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif';
 const add = (c, o = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
 

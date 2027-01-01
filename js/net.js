@@ -1,12 +1,12 @@
 // オンライン対戦の通信（PeerJS）。部屋主につなぐ星形で、部屋主が全員へ中継する
 // ・自分の走者は自分の端末で計算し、位置と状態を毎秒20回送る。CPUは部屋主が計算する
 // ・アイテムは「使った」という知らせを全員が再生し、当たったかどうかは当てられた側が決める
-import { CHARS, CHAR, ITEMS } from './chars.js?v=1.15.0';
-import { CPUS, CLASSES } from './racer.js?v=1.15.0';
-import { STAGES } from './stages.js?v=1.15.0';
-import { ARENAS } from './arenas.js?v=1.15.0';
-import { BW } from './bitems.js?v=1.15.0';
-import { TIMES } from './battle.js?v=1.15.0';
+import { CHARS, CHAR, ITEMS } from './chars.js?v=1.15.1';
+import { CPUS, CLASSES } from './racer.js?v=1.15.1';
+import { STAGES } from './stages.js?v=1.15.1';
+import { ARENAS } from './arenas.js?v=1.15.1';
+import { BW } from './bitems.js?v=1.15.1';
+import { TIMES } from './battle.js?v=1.15.1';
 const EV = ['use', 'refl', 'on', 'fin', 'kill', 'pop'], VER = 18, PRE = `zenkai-skyrace-v${VER}-`, HZ = 20, LOST = 12, MAX = 8, REC = 64, LATE = 60;
 const TM = ['bT', 'spin', 'inv', 'star', 'shield', 'freeze', 'rew', 'ghost', 'train', 'mochi', 'bolt', 'shrink', 'trick', 'cast', 'cape'], IT = ['', ...Object.keys(ITEMS), 'uni'];
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), fin = v => typeof v === 'number' && Number.isFinite(v), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));

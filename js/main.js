@@ -1,24 +1,24 @@
 // 画面の流れ：タイトル → キャラ選択 → コース選択 → レース → 結果
-import * as THREE from '../lib/three.module.min.js?v=1.15.0';
-import { KIND } from './forks.js?v=1.15.0';
-import { CHAR, ITEMS } from './chars.js?v=1.15.0';
-import { stageOf, keyOf } from './stages.js?v=1.15.0';
-import { Race } from './race.js?v=1.15.0';
-import { Battle } from './battle.js?v=1.15.0';
-import { Rhythm } from './rhythm.js?v=1.15.0';
-import { ARENAS } from './arenas.js?v=1.15.0';
-import { BASE } from './racer.js?v=1.15.0';
-import { Hud, fmt, who } from './hud.js?v=1.15.0';
-import { Input } from './input.js?v=1.15.0';
-import { Audio } from './audio.js?v=1.15.0';
-import { Q, pixels, minPixels } from './quality.js?v=1.15.0';
-import { Post } from './post.js?v=1.15.0';
-import { menuUI } from './menu.js?v=1.15.0';
-import { roomUI } from './room.js?v=1.15.0';
-import { rhUI } from './rmenu.js?v=1.15.0';
-import { Nav } from './nav.js?v=1.15.0';
-import { migrate } from './unlock.js?v=1.15.0';
-import { getGhost } from './ghost.js?v=1.15.0';
+import * as THREE from '../lib/three.module.min.js?v=1.15.1';
+import { KIND } from './forks.js?v=1.15.1';
+import { CHAR, ITEMS } from './chars.js?v=1.15.1';
+import { stageOf, keyOf } from './stages.js?v=1.15.1';
+import { Race } from './race.js?v=1.15.1';
+import { Battle } from './battle.js?v=1.15.1';
+import { Rhythm } from './rhythm.js?v=1.15.1';
+import { ARENAS } from './arenas.js?v=1.15.1';
+import { BASE } from './racer.js?v=1.15.1';
+import { Hud, fmt, who } from './hud.js?v=1.15.1';
+import { Input } from './input.js?v=1.15.1';
+import { Audio } from './audio.js?v=1.15.1';
+import { Q, pixels, minPixels } from './quality.js?v=1.15.1';
+import { Post } from './post.js?v=1.15.1';
+import { menuUI } from './menu.js?v=1.15.1';
+import { roomUI } from './room.js?v=1.15.1';
+import { rhUI } from './rmenu.js?v=1.15.1';
+import { Nav } from './nav.js?v=1.15.1';
+import { migrate } from './unlock.js?v=1.15.1';
+import { getGhost } from './ghost.js?v=1.15.1';
 const $ = s => document.querySelector(s), ui = $('#ui'), KEY = 'zenkai-skyrace';
 
 class App {
