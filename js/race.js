@@ -1,23 +1,24 @@
 // レース1回ぶんの進行：コースの仕掛け、当たり判定、カメラ
-import * as THREE from '../lib/three.module.min.js?v=1.13.0';
-import { firePhase, Track, buildTrackMesh, FXU, clamp, lerp, damp, mod, smooth } from './track.js?v=1.13.0';
-import { scenery, merge } from './scenery.js?v=1.13.0';
-import { toon, TOON, CharModel, loadChar, charLod } from './model.js?v=1.13.0';
-import { Q, seg, det } from './quality.js?v=1.13.0';
-import { Fx, SpeedLines, K, matAdd } from './fx.js?v=1.13.0';
-import { Racer, CLASSES, CPUS, DRCOL, SCALE, BASE } from './racer.js?v=1.13.0';
-import { Items, makeTrain } from './items.js?v=1.13.0';
-import { Recorder, Ghost } from './ghost.js?v=1.13.0';
-import { LANDS, marshmallow, chocoFall, pendulum, iceRing, PEND, PENDR, ICER } from './lands.js?v=1.13.0';
-import { gimmicks2 } from './lands2.js?v=1.13.0';
-import { gimmicks3 } from './lands3.js?v=1.13.0';
-import { gimmicks4 } from './lands4.js?v=1.13.0';
-import { gimmicks5 } from './lands5.js?v=1.13.0';
-import { gimmicks6 } from './lands6.js?v=1.13.0';
-import { gimmicks7 } from './lands7.js?v=1.13.0';
-import { gimmicks8 } from './lands8.js?v=1.13.0';
-import { gimmicks9 } from './lands9.js?v=1.13.0';
-import { gimmicksF } from './forks.js?v=1.13.0';
+import * as THREE from '../lib/three.module.min.js?v=1.14.0';
+import { firePhase, Track, buildTrackMesh, FXU, clamp, lerp, damp, mod, smooth } from './track.js?v=1.14.0';
+import { scenery, merge } from './scenery.js?v=1.14.0';
+import { toon, TOON, CharModel, loadChar, charLod } from './model.js?v=1.14.0';
+import { Q, seg, det } from './quality.js?v=1.14.0';
+import { Fx, SpeedLines, K, matAdd } from './fx.js?v=1.14.0';
+import { Racer, CLASSES, CPUS, DRCOL, SCALE, BASE } from './racer.js?v=1.14.0';
+import { Items, makeTrain } from './items.js?v=1.14.0';
+import { Recorder, Ghost } from './ghost.js?v=1.14.0';
+import { LANDS, marshmallow, chocoFall, pendulum, iceRing, PEND, PENDR, ICER } from './lands.js?v=1.14.0';
+import { gimmicks2 } from './lands2.js?v=1.14.0';
+import { gimmicks3 } from './lands3.js?v=1.14.0';
+import { gimmicks4 } from './lands4.js?v=1.14.0';
+import { gimmicks5 } from './lands5.js?v=1.14.0';
+import { gimmicks6 } from './lands6.js?v=1.14.0';
+import { gimmicks7 } from './lands7.js?v=1.14.0';
+import { gimmicks8 } from './lands8.js?v=1.14.0';
+import { gimmicks9 } from './lands9.js?v=1.14.0';
+import { gimmicks10 } from './lands10.js?v=1.14.0';
+import { gimmicksF } from './forks.js?v=1.14.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M4 = new THREE.Matrix4(), v1 = V(), v2 = V(), v3 = V(), qr = new THREE.Quaternion(), qy = new THREE.Quaternion(), AY = V(0, 1, 0), AZ = V(0, 0, 1);
 const FMAX = 260;
 
@@ -105,7 +106,7 @@ export class Race {
     (def.chocos || []).forEach(([s, x, hw, amp, ph]) => { const f = fw(s), o = mover({ type: 'choco', tall: true, s: s * tr.L, r: hw, x: 0, y: 0, x0: x * f.w, xy: t => [o.x0 + Math.sin(t * .75 + ph * 6.283) * amp, 0] }, chocoFall(f.h, hw)); });
     (def.pends || []).forEach(([s, ph, spd]) => { const f = fw(s), a = Math.asin(Math.min(.62, (f.w - 1.5) / PEND)), o = mover({ type: 'pend', s: s * tr.L, r: PENDR, x: 0, y: 0, ang: t => a * Math.sin(t * spd + ph * 6.283), xy: t => { const q = o.ang(t); return [Math.sin(q) * PEND, PEND * (1 - Math.cos(q))]; } }, pendulum(f.w, f.h)); });
     (def.hoops || []).forEach(([s, x, y, ax, ay, ph]) => { const f = fw(s), o = mover({ type: 'hoop', s: s * tr.L, r: ICER[0], x: 0, y: 0, xy: t => { const q = t * .95 + ph * 6.283; return [x * f.w + Math.cos(q) * ax, y * f.h + Math.sin(q) * ay]; } }, iceRing()); });
-    gimmicks2(this, def, mover); gimmicks3(this, def, mover); gimmicks4(this, def, mover); gimmicks5(this, def, mover); gimmicks6(this, def, mover); gimmicks7(this, def, mover); gimmicks8(this, def, mover); gimmicks9(this, def, mover); gimmicksF(this, def, mover); for (const F of tr.forks) tr.on(F.i, () => { const q = F.def, S = k => (F.a + k * F.S) / tr.L; (q.boost || []).forEach(([k, x, y]) => ring('boost', [S(k), x, y])); (q.feathers || []).forEach(([a, b, x, y, n]) => { for (let i = 0; i < n; i++) { const s = S(lerp(a, b, n > 1 ? i / (n - 1) : 0)), f = fw(s); this.addFeather(s * tr.L, x * f.w, y * f.h, true); } }); }); this.hoops = this.movers.filter(o => ['hoop', 'gate', 'wall', 'snake', 'clam', 'drip', 'eq', 'ink', 'mirror', 'tsumi', 'flip', 'warp', 'key', 'door', 'belt', 'maku', 'spot', 'seal', 'net', 'gring', 'fall', 'comb', 'hasami', 'hanabi'].includes(o.type)); this.moving = this.movers.filter(o => ['pend', 'choco', 'volt', 'drop', 'dango', 'beam', 'slice', 'cho', 'mon', 'piston', 'kite', 'orb', 'bee', 'tsuru', 'nezu'].includes(o.type));
+    gimmicks2(this, def, mover); gimmicks3(this, def, mover); gimmicks4(this, def, mover); gimmicks5(this, def, mover); gimmicks6(this, def, mover); gimmicks7(this, def, mover); gimmicks8(this, def, mover); gimmicks9(this, def, mover); gimmicks10(this, def, mover); gimmicksF(this, def, mover); for (const F of tr.forks) tr.on(F.i, () => { const q = F.def, S = k => (F.a + k * F.S) / tr.L; (q.boost || []).forEach(([k, x, y]) => ring('boost', [S(k), x, y])); (q.feathers || []).forEach(([a, b, x, y, n]) => { for (let i = 0; i < n; i++) { const s = S(lerp(a, b, n > 1 ? i / (n - 1) : 0)), f = fw(s); this.addFeather(s * tr.L, x * f.w, y * f.h, true); } }); }); this.hoops = this.movers.filter(o => ['hoop', 'gate', 'wall', 'snake', 'clam', 'drip', 'eq', 'ink', 'mirror', 'tsumi', 'flip', 'warp', 'key', 'door', 'belt', 'maku', 'spot', 'seal', 'net', 'gring', 'fall', 'comb', 'hasami', 'hanabi', 'awa', 'jishaku', 'laser'].includes(o.type)); this.moving = this.movers.filter(o => ['pend', 'choco', 'volt', 'drop', 'dango', 'beam', 'slice', 'cho', 'mon', 'piston', 'kite', 'orb', 'bee', 'tsuru', 'nezu', 'ahiru', 'tetsu', 'drone'].includes(o.type));
     this.trains = []; if (def.trains) { const L = tr.L; this.tx = s => { const f = tr.at(s, this._t ||= {}), a = s / L * 6.283; return [Math.sin(a * 4) * f.w * (def.mir ? -.5 : .5), Math.sin(a * 6 + 1) * f.h * .4]; };
       for (const sd of [-1.7, 1.7]) { const pts = []; for (let i = 0; i < 420; i++) { const s = i / 420 * L, [x, y] = this.tx(s); pts.push(tr.pos(s, x + sd, y - 3, V())); } const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 1300, .13, 4, true), matAdd(0xffe08a, .8)); m.frustumCulled = false; scene.add(m); }
       { const n = Math.floor(L / 5), im = new THREE.InstancedMesh(new THREE.BoxGeometry(4.6, .16, .7), matAdd(0xff9ad0, .4), n); for (let i = 0; i < n; i++) { const s = i * 5, f = tr.at(s), [x, y] = this.tx(s); M4.makeBasis(f.r, f.u, f.t.clone().negate()); M4.setPosition(tr.pos(s, x, y - 3.1, v1)); im.setMatrixAt(i, M4); } im.frustumCulled = false; scene.add(im); }

@@ -1,7 +1,7 @@
 // 光・煙・軌跡など
-import * as THREE from '../lib/three.module.min.js?v=1.13.0';
-import { FXU } from './track.js?v=1.13.0';
-import { Q } from './quality.js?v=1.13.0';
+import * as THREE from '../lib/three.module.min.js?v=1.14.0';
+import { FXU } from './track.js?v=1.14.0';
+import { Q } from './quality.js?v=1.14.0';
 const MAXP = 2400, C = new THREE.Color(), TV = new THREE.Vector3();
 const PVS = 'attribute vec4 c; attribute vec2 q; varying vec4 vc; varying float vk; uniform float ph; void main(){ vc=c; vk=q.y; vec4 m=modelViewMatrix*vec4(position,1.); gl_PointSize=min(q.x*ph/max(.5,-m.z),260.); gl_Position=projectionMatrix*m; }';
 const PFS = `varying vec4 vc; varying float vk; void main(){ vec2 p=gl_PointCoord*2.-1.; float d=length(p),a;

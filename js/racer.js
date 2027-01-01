@@ -1,8 +1,8 @@
 // 走者：飛行の物理、ドリフト、ターボ、CPUの操縦
-import * as THREE from '../lib/three.module.min.js?v=1.13.0';
-import { clamp, lerp, damp, mod, smooth, CR } from './track.js?v=1.13.0';
-import { forkPlan, forkAim, forkItems, nextFork, ready } from './forks.js?v=1.13.0';
-import { raceInput } from './expert.js?v=1.13.0';
+import * as THREE from '../lib/three.module.min.js?v=1.14.0';
+import { clamp, lerp, damp, mod, smooth, CR } from './track.js?v=1.14.0';
+import { forkPlan, forkAim, forkItems, nextFork, ready } from './forks.js?v=1.14.0';
+import { raceInput } from './expert.js?v=1.14.0';
 const V = () => new THREE.Vector3();
 export const BASE = 70, CLASSES = [{ name: 'そよかぜ', k: .84 }, { name: 'はやて', k: 1 }, { name: 'しっぷう', k: 1.13 }];
 // CPUの強さ。飛ぶ速さは全員プレイヤーと同じで、ちがうのは腕前だけ

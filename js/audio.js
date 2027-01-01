@@ -32,6 +32,9 @@ const SONGS = [
   { maj: true, ch: [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]], root: 65, mel: ['g..e..c.d..e..g.', 'a..g..e.c..d..e.', 'f..a..c.a..f..a.', 'g..b..d.b..g....', 'e.f.g.e.c.e.g.c.', 'a.c.e.c.a.g.e.a.', 'f.g.a.f.c.a.f.c.', 'd.g.b.g.c.......'], lead: 'triangle' },
   { ch: [[0, 3, 7], [8, 12, 15], [10, 14, 17], [3, 7, 10]], root: 57, mel: ['a...e...d.c.b.a.', 'f...c...a.c.f.e.', 'g...d...b.d.g.b.', 'e...g...c.e.g...', 'a.b.c.e.a.e.c.b.', 'f.a.c.f.e.c.a.f.', 'd.g.b.d.g.d.b.g.', 'e.c.e.g.a.......'], lead: 'triangle' },
   { ch: [[0, 3, 7], [5, 8, 12], [10, 14, 17], [0, 3, 7]], root: 60, mel: ['a.a.g.a.c...a.g.', 'd.d.c.d.f...d.c.', 'g.a.b.g.d.g.b.d.', 'e.d.c.a.e...a...', 'a.c.d.e.g.e.d.c.', 'd.f.a.f.d.c.a.d.', 'b.g.d.g.b.d.g.b.', 'a.e.a.c.a.......'], lead: 'square' },
+  { maj: true, ch: [[0, 4, 7], [5, 9, 12], [9, 12, 16], [7, 11, 14]], root: 67, mel: ['e.g.c...b.a.g...', 'a.c.f...e.c.a...', 'c.a.e.c.a.e.c.a.', 'b.d.g...d.b.g...', 'e.e.g.c.e.g.c.g.', 'f.a.c.a.f.a.c.a.', 'e.c.a.c.e.a.c.e.', 'd.b.g.b.c.......'], lead: 'triangle' },
+  { maj: true, ch: [[0, 4, 7], [2, 5, 9], [5, 9, 12], [7, 11, 14]], root: 62, mel: ['c.c.g.c.e.c.g...', 'd.d.a.d.f.d.a...', 'f.a.c.f.a.f.c.a.', 'g.b.d.g.b.a.g.b.', 'c.e.g.e.c.g.e.c.', 'd.f.a.f.d.a.f.d.', 'a.g.f.a.c.a.g.f.', 'e.d.b.d.c.......'], lead: 'square' },
+  { ch: [[8, 12, 15], [10, 14, 17], [0, 3, 7], [3, 7, 10]], root: 58, mel: ['a.c.a.f.a.c.f.c.', 'b.d.b.g.b.d.g.d.', 'e.a.c.e.a.e.c.a.', 'g.e.c.g.e.c.g.e.', 'f.f.a.c.f.c.a.f.', 'g.g.b.d.g.d.b.g.', 'a.b.c.e.a.g.e.c.', 'd.e.g.b.a.......'], lead: 'sawtooth' },
 ];
 const N = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 export class Audio {

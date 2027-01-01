@@ -1,6 +1,6 @@
-import { CHAR, ITEMS, ICON } from './chars.js?v=1.13.0';
-import { DR, DRCOL, BASE } from './racer.js?v=1.13.0';
-import { keyOf, nameR } from './stages.js?v=1.13.0';
+import { CHAR, ITEMS, ICON } from './chars.js?v=1.14.0';
+import { DR, DRCOL, BASE } from './racer.js?v=1.14.0';
+import { keyOf, nameR } from './stages.js?v=1.14.0';
 const $ = id => document.getElementById(id);
 export const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 export const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), who = r => r.name || r.ch.raceName || r.ch.name;

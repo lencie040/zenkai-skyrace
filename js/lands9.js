@@ -1,12 +1,12 @@
 // 蜜界のはちみつ園・紙界のおりがみ絵巻・夏界の大花火（第3界「いろどりの杯」）の景色と、その3コースだけのしかけ
-import * as THREE from '../lib/three.module.min.js?v=1.13.0';
-import { toon } from './model.js?v=1.13.0';
-import { FXU, mod, clamp, smooth } from './track.js?v=1.13.0';
-import { merge, M } from './scenery.js?v=1.13.0';
-import { put, cyl, cone, box, ball, tree } from './decor.js?v=1.13.0';
-import { ring } from './lands3.js?v=1.13.0';
-import { nub, cylZ, torX, face } from './lands6.js?v=1.13.0';
-import { seg } from './quality.js?v=1.13.0';
+import * as THREE from '../lib/three.module.min.js?v=1.14.0';
+import { toon } from './model.js?v=1.14.0';
+import { FXU, mod, clamp, smooth } from './track.js?v=1.14.0';
+import { merge, M } from './scenery.js?v=1.14.0';
+import { put, cyl, cone, box, ball, tree } from './decor.js?v=1.14.0';
+import { ring } from './lands3.js?v=1.14.0';
+import { nub, cylZ, torX, face } from './lands6.js?v=1.14.0';
+import { seg } from './quality.js?v=1.14.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, OUT = '\n#include <colorspace_fragment>\n', WHT = '#ffffff', GO = 0x12d88a;
 const torZ = (r, t, c, x = 0, y = 0, z = 0, n = 26, arc = TAU) => [new THREE.TorusGeometry(r, t, 7, seg(n), arc), c, M(x, y, z)];
 const scl = (list, k) => list.map(([g, c, m]) => [g, c, M(0, 0, 0, k).multiply(m || new THREE.Matrix4())]);
@@ -139,13 +139,18 @@ export const LANDS9 = {
 const HX = 6.4, CT = 3.6, CELL = [[0, 0], [-1, 1], [1, -1], [1, 1], [-1, -1]], OPN = [[0, 1], [2, 3], [4, 0], [3, 4], [1, 2], [0, 3]]; // 巣の門：穴の大きさ、開く穴が変わる間隔、穴の並び、開く2つの順番
 const SP = 3.8, FP = 4.2, FR = 15, FB = 1.15, WV = [0, .5, 1]; // はさみの周期、花火の周期・広がり・開くまでの秒数・3重の火の輪が出る間隔
 const shears = t => { const q = mod(t, SP); return q < 2.1 ? .56 : q < 2.32 ? .56 * (1 - (q - 2.1) / .22) : q < 2.9 ? 0 : .56 * smooth(2.9, SP, q); }; // はさみの開き（0=閉じた）
-export function gimmicks9(R, def, mover) {
-  const tr = R.track, L = tr.L, mx = def.mir ? -1 : 1, fx = R.fx;
-  const fly = (list, type, rad, sp, model, anim, cfg) => (list || []).forEach(([s, x0, y0, ax, ay, ph], n) => { // 決まった道すじを飛びまわるもの。すれすれをぬけると加速
+// 決まった道すじを飛びまわるものを作る関数（lands10.js でも使う）
+export function flyer(R, mover) {
+  const tr = R.track, L = tr.L, fx = R.fx;
+  return (list, type, rad, sp, model, anim, cfg) => (list || []).forEach(([s, x0, y0, ax, ay, ph], n) => { // 決まった道すじを飛びまわるもの。すれすれをぬけると加速
     const f = tr.at(s * L, {}), g = new THREE.Group(), w = model(g, n), o = mover({ type, s: s * L, r: rad, x: 0, y: 0, xy: t => { const q = t * sp + ph * TAU; return [x0 * f.w + Math.cos(q) * ax * f.w, y0 * f.h + Math.sin(q * (cfg.k || 1)) * ay * f.h]; } }, g);
     o.step = t => { tr.pos(o.s, o.x, o.y, g.position); anim(w, t * sp + ph * TAU, t, n, ax); };
     o.hit = (r, q) => { if (!q.cross || r.done) return; const e = Math.hypot(r.x - o.x, r.y - o.y); if (e < rad + .8 + q.big) { if (!r.safe && r.hit(null, cfg.hit)) { r.kx += (Math.sign(r.x - o.x) || 1) * 15; R.sound(cfg.snd, r.s); R.shake(r.s, .4); fx.burst(r.p, { n: 20, color: cfg.col, speed: 18, size: 1.8, life: .6 }); R.on(type, r); } } else if (e < rad + 4.4 && r.spin <= 0) { r.boost(.8, 1.32); fx.ring(r.p, r.f.t, cfg.col[1], 2, 9, .4); R.on('dodge', r); } };
   });
+}
+export function gimmicks9(R, def, mover) {
+  const tr = R.track, L = tr.L, mx = def.mir ? -1 : 1, fx = R.fx;
+  const fly = flyer(R, mover);
   fly(def.bees, 'bee', 2.7, 1.5, g => { const k = 1.5, b = new THREE.Mesh(R.beG ||= merge(scl(beeB(), k)), R.beM ||= toon({ vc: true, rim: .5 })); g.add(b); return [-1, 1].map(q => { const w = new THREE.Mesh(R['beW' + q] ||= merge(scl(wingL(q), k)), R.beT ||= toon({ vc: true, rim: .8, side: THREE.DoubleSide })); w.position.set(q * .45, 1.6, 0); b.add(w); return [w, q]; }).concat([[b, 0]]); }, (w, q, t) => { for (const [m, s] of w) if (s) m.rotation.z = s * (.35 + .55 * Math.sin(t * 46)); else { m.rotation.z = Math.sin(q) * .3; m.rotation.x = Math.sin(t * 3 + q) * .12; } }, { hit: { t: .5, v: .68 }, snd: 'zap', col: [0xffffff, 0xffb41e, 0x3a2418] });
   fly(def.cranes, 'tsuru', 3, 1.3, (g, n) => { const c = [RED, INDI, YEL, MINT, LILA][n % 5], k = 1.15, b = new THREE.Mesh(R['tsG' + n % 5] ||= merge(scl(craneB(c, PAP), k)), R.tsM ||= toon({ vc: true, rim: .4, side: THREE.DoubleSide })); g.add(b); return [-1, 1].map(q => { const w = new THREE.Mesh(R['tsW' + q + n % 5] ||= merge(scl(craneW(q, c, PAP), k)), R.tsM); w.position.set(q * .55, 1, 0); b.add(w); return [w, q]; }).concat([[b, 0]]); }, (w, q, t, n, ax) => { for (const [m, s] of w) if (s) m.rotation.z = s * (.2 + .55 * Math.sin(t * 7 + n)); else { m.rotation.y = -Math.sign(ax || 1) * Math.sin(q) * .7; m.rotation.z = Math.sin(q) * .2; } }, { k: 2, hit: { t: .55, v: .62 }, snd: 'bump', col: [0xffffff, 0xf04058, 0x7ab8f8] });
   fly(def.nezus, 'nezu', 2.6, 1.9, g => { const b = new THREE.Mesh(R.nzG ||= merge([torZ(1.9, .62, RED, 0, 0, 0, 22), torZ(1.9, .3, GLD, 0, 0, .42, 22), cylZ(.7, .7, .9, GLD), ...[0, 1, 2].map(i => box(3.4, .4, .5, '#fff0c0', 0, 0, 0)).map(([q, c], i) => [q, c, new THREE.Matrix4().makeRotationZ(i * Math.PI / 3)])]), R.nzM ||= toon({ vc: true, rim: .6, emissive: '#ff6a2a', ei: .35 })), fl = new THREE.Mesh(R.nzF ||= new THREE.PlaneGeometry(13, 13), R.nzS ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: FXU, vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float uT; float h(float x){ return fract(sin(x*78.2)*43758.5); } void main(){ float d=length(v), a=atan(v.y,v.x)+uT*22.+d*.5; float k=a*4.7746; float c=floor(mod(k,30.)); float l=smoothstep(.5,.1,abs(fract(k)-.5))*step(.35,h(c+floor(uT*18.)*3.)); float r=smoothstep(1.6,2.4,d)*(1.-smoothstep(2.8,3.4+3.*h(c+7.),d)); gl_FragColor=vec4(mix(vec3(1.,.9,.6),vec3(1.,.4,.15),smoothstep(2.,6.,d)),l*r);' + OUT + '}' })); fl.renderOrder = 5; fl.position.z = .6; g.add(b, fl); return b; }, (b, q, t) => { b.rotation.z = -t * 17; }, { k: 2, hit: { t: .7, v: .55 }, snd: 'fire', col: [0xffffff, 0xffc83a, 0xff5a3a] });

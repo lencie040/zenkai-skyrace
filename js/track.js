@@ -1,6 +1,6 @@
 // 空中コース：中心線のまわりの「風の通り道」。すべての位置を (s=進んだ距離, x=右, y=上) で扱う
-import * as THREE from '../lib/three.module.min.js?v=1.13.0';
-import { Q, seg } from './quality.js?v=1.13.0';
+import * as THREE from '../lib/three.module.min.js?v=1.14.0';
+import { Q, seg } from './quality.js?v=1.14.0';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const mod = (a, n) => ((a % n) + n) % n;
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
